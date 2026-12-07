@@ -1,25 +1,25 @@
 # ClusterManager
 
-Gestionnaire de clusters Kubernetes façon OpenLens, en application web mobile et desktop.
+An OpenLens-style Kubernetes cluster manager, as a mobile and desktop web app.
 
-## Ce que ça fait
+## What it does
 
-- Vue d'ensemble de 3 clusters de démonstration (prod OVHcloud, staging Scaleway, kind local)
-- Filtrage par namespace
-- Workloads : Deployments, StatefulSets, DaemonSets, Pods, Services, Nœuds
-- Scaling d'un workload (+/-, curseur, Appliquer)
-- Manifest YAML généré, avec copie et téléchargement
-- Logs de pod avec suivi en direct, recherche et téléchargement
-- Événements filtrables
+- Overview of 3 demo clusters (prod OVHcloud, staging Scaleway, kind local)
+- Filter by namespace
+- Workloads: Deployments, StatefulSets, DaemonSets, Pods, Services, Nodes
+- Scale a workload (+/-, slider, Apply)
+- Generated YAML manifest, with copy and download
+- Pod logs with live follow, search and download
+- Filterable events
 
-## Utilisation
+## Usage
 
-Ouvrez `index.html` dans un navigateur, ou servez le dossier avec un serveur statique. Aucune installation nécessaire.
+Open `index.html` in a browser, or serve the folder with a static server. No installation needed.
 
-## Données
+## Data
 
-Les données sont une démo simulée : aucun cluster réel n'est connecté.
+The data is a simulated demo: no real cluster is connected.
 
-## Origine
+## Origin
 
-Application construite avec Muse, à partir d'une demande de gestionnaire de clusters Kubernetes façon OpenLens.
+App built with Muse, from a request for an OpenLens-style Kubernetes cluster manager.

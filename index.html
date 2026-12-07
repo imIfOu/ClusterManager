@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" content="dark"/>
 <link rel="icon" href="data:,"/>
-<title>Gestionnaire de clusters Kubernetes</title>
+<title>Kubernetes Cluster Manager</title>
 <style>
 :root{
   --void:#050508; --glow-a:#121521; --glow-b:#090a10; --foil:#1e232f; --foil-2:#232a3d; --foil-3:#171c28;
@@ -234,12 +234,12 @@ pre.code .k{color:var(--violet)} pre.code .s{color:var(--stamp)} pre.code .n{col
   <div class="main">
     <div class="mobile-clusters" id="mobileClusters"></div>
     <header class="topbar">
-      <h1 id="viewTitle">Vue d'ensemble</h1>
+      <h1 id="viewTitle">Overview</h1>
       <span class="ctx" id="ctxLabel"></span>
       <div class="spacer"></div>
-      <label class="field searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="globalSearch" type="search" placeholder="Rechercher un workload, un pod…" aria-label="Recherche globale"/></label>
-      <button class="btn ghost" id="refreshBtn" type="button">↻ Actualiser</button>
-      <button class="btn primary" id="addClusterBtn" type="button">+ Ajouter un cluster</button>
+      <label class="field searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="globalSearch" type="search" placeholder="Search for a workload, a pod…" aria-label="Global search"/></label>
+      <button class="btn ghost" id="refreshBtn" type="button">↻ Refresh</button>
+      <button class="btn primary" id="addClusterBtn" type="button">+ Add cluster</button>
     </header>
     <main class="content" id="content"></main>
   </div>
@@ -248,17 +248,17 @@ pre.code .k{color:var(--violet)} pre.code .s{color:var(--stamp)} pre.code .n{col
 <nav class="tabbar" id="tabbar"></nav>
 
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-label="Détail de la ressource">
+<aside class="drawer" id="drawer" aria-label="Resource details">
   <div class="drawer-head">
     <div style="flex:1;min-width:0"><h3 id="dTitle">—</h3><div class="sub" id="dSub">—</div></div>
     <span class="pill ok" id="dStatus">Running</span>
-    <button class="icon-btn" id="drawerClose" type="button" aria-label="Fermer">✕</button>
+    <button class="icon-btn" id="drawerClose" type="button" aria-label="Close">✕</button>
   </div>
   <div class="drawer-tabs" id="drawerTabs">
-    <button data-tab="detail" class="active" type="button">Détail</button>
+    <button data-tab="detail" class="active" type="button">Details</button>
     <button data-tab="yaml" type="button">Manifest YAML</button>
     <button data-tab="logs" type="button">Logs</button>
-    <button data-tab="events" type="button">Événements</button>
+    <button data-tab="events" type="button">Events</button>
   </div>
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
@@ -293,110 +293,110 @@ pre.code .k{color:var(--violet)} pre.code .s{color:var(--stamp)} pre.code .n{col
 
 /* ============ Demo data ============ */
 var CLUSTERS=[
- {id:'prod-eu', name:'prod-eu-west-3', provider:'OVHcloud · Paris', version:'v1.30.4', status:'ok', statusLabel:'Connecté', nodes:6, cpu:58, mem:64,
+ {id:'prod-eu', name:'prod-eu-west-3', provider:'OVHcloud · Paris', version:'v1.30.4', status:'ok', statusLabel:'Connected', nodes:6, cpu:58, mem:64,
   namespaces:['production','ingress','monitoring','kube-system','cert-manager'],
   workloads:[
-   {kind:'Deployment',name:'api-gateway',ns:'production',ready:4,desired:4,age:'34 j',image:'registry.local/api-gateway:2.14.1',status:'ok',cpu:'412m',mem:'612 Mi',labels:{app:'api-gateway',tier:'edge',team:'plateforme'},ports:'8080/TCP, 8443/TCP'},
-   {kind:'Deployment',name:'catalog-api',ns:'production',ready:3,desired:3,age:'21 j',image:'registry.local/catalog:1.48.0',status:'ok',cpu:'388m',mem:'540 Mi',labels:{app:'catalog-api',tier:'backend',team:'catalogue'},ports:'8080/TCP'},
-   {kind:'Deployment',name:'checkout-worker',ns:'production',ready:2,desired:5,age:'12 j',image:'registry.local/checkout:0.97.3',status:'warn',cpu:'910m',mem:'1.1 Gi',labels:{app:'checkout-worker',tier:'backend',team:'paiement'},ports:'—'},
-   {kind:'Deployment',name:'frontend-web',ns:'production',ready:6,desired:6,age:'45 j',image:'registry.local/web:3.2.0',status:'ok',cpu:'240m',mem:'388 Mi',labels:{app:'frontend-web',tier:'frontend',team:'web'},ports:'3000/TCP'},
-   {kind:'StatefulSet',name:'postgres-main',ns:'production',ready:3,desired:3,age:'90 j',image:'postgres:16.4',status:'ok',cpu:'780m',mem:'2.4 Gi',labels:{app:'postgres-main',tier:'data'},ports:'5432/TCP'},
-   {kind:'StatefulSet',name:'redis-cache',ns:'production',ready:3,desired:3,age:'90 j',image:'redis:7.4-alpine',status:'ok',cpu:'190m',mem:'820 Mi',labels:{app:'redis-cache',tier:'data'},ports:'6379/TCP'},
-   {kind:'DaemonSet',name:'node-exporter',ns:'monitoring',ready:6,desired:6,age:'120 j',image:'prom/node-exporter:v1.8.2',status:'ok',cpu:'36m',mem:'48 Mi',labels:{app:'node-exporter'},ports:'9100/TCP'},
-   {kind:'DaemonSet',name:'fluent-bit',ns:'kube-system',ready:6,desired:6,age:'120 j',image:'fluent/fluent-bit:3.1',status:'ok',cpu:'88m',mem:'120 Mi',labels:{app:'fluent-bit'},ports:'2020/TCP'},
-   {kind:'Deployment',name:'ingress-nginx',ns:'ingress',ready:2,desired:2,age:'60 j',image:'ingress-nginx/controller:v1.11.2',status:'ok',cpu:'310m',mem:'340 Mi',labels:{app:'ingress-nginx'},ports:'80/TCP, 443/TCP'},
-   {kind:'Deployment',name:'prometheus',ns:'monitoring',ready:1,desired:1,age:'60 j',image:'prom/prometheus:v2.54.1',status:'ok',cpu:'520m',mem:'1.8 Gi',labels:{app:'prometheus'},ports:'9090/TCP'},
-   {kind:'Deployment',name:'cert-manager',ns:'cert-manager',ready:1,desired:1,age:'60 j',image:'cert-manager:v1.15.3',status:'ok',cpu:'42m',mem:'96 Mi',labels:{app:'cert-manager'},ports:'9402/TCP'}
+   {kind:'Deployment',name:'api-gateway',ns:'production',ready:4,desired:4,age:'34d',image:'registry.local/api-gateway:2.14.1',status:'ok',cpu:'412m',mem:'612 Mi',labels:{app:'api-gateway',tier:'edge',team:'platform'},ports:'8080/TCP, 8443/TCP'},
+   {kind:'Deployment',name:'catalog-api',ns:'production',ready:3,desired:3,age:'21d',image:'registry.local/catalog:1.48.0',status:'ok',cpu:'388m',mem:'540 Mi',labels:{app:'catalog-api',tier:'backend',team:'catalog'},ports:'8080/TCP'},
+   {kind:'Deployment',name:'checkout-worker',ns:'production',ready:2,desired:5,age:'12d',image:'registry.local/checkout:0.97.3',status:'warn',cpu:'910m',mem:'1.1 Gi',labels:{app:'checkout-worker',tier:'backend',team:'payments'},ports:'—'},
+   {kind:'Deployment',name:'frontend-web',ns:'production',ready:6,desired:6,age:'45d',image:'registry.local/web:3.2.0',status:'ok',cpu:'240m',mem:'388 Mi',labels:{app:'frontend-web',tier:'frontend',team:'web'},ports:'3000/TCP'},
+   {kind:'StatefulSet',name:'postgres-main',ns:'production',ready:3,desired:3,age:'90d',image:'postgres:16.4',status:'ok',cpu:'780m',mem:'2.4 Gi',labels:{app:'postgres-main',tier:'data'},ports:'5432/TCP'},
+   {kind:'StatefulSet',name:'redis-cache',ns:'production',ready:3,desired:3,age:'90d',image:'redis:7.4-alpine',status:'ok',cpu:'190m',mem:'820 Mi',labels:{app:'redis-cache',tier:'data'},ports:'6379/TCP'},
+   {kind:'DaemonSet',name:'node-exporter',ns:'monitoring',ready:6,desired:6,age:'120d',image:'prom/node-exporter:v1.8.2',status:'ok',cpu:'36m',mem:'48 Mi',labels:{app:'node-exporter'},ports:'9100/TCP'},
+   {kind:'DaemonSet',name:'fluent-bit',ns:'kube-system',ready:6,desired:6,age:'120d',image:'fluent/fluent-bit:3.1',status:'ok',cpu:'88m',mem:'120 Mi',labels:{app:'fluent-bit'},ports:'2020/TCP'},
+   {kind:'Deployment',name:'ingress-nginx',ns:'ingress',ready:2,desired:2,age:'60d',image:'ingress-nginx/controller:v1.11.2',status:'ok',cpu:'310m',mem:'340 Mi',labels:{app:'ingress-nginx'},ports:'80/TCP, 443/TCP'},
+   {kind:'Deployment',name:'prometheus',ns:'monitoring',ready:1,desired:1,age:'60d',image:'prom/prometheus:v2.54.1',status:'ok',cpu:'520m',mem:'1.8 Gi',labels:{app:'prometheus'},ports:'9090/TCP'},
+   {kind:'Deployment',name:'cert-manager',ns:'cert-manager',ready:1,desired:1,age:'60d',image:'cert-manager:v1.15.3',status:'ok',cpu:'42m',mem:'96 Mi',labels:{app:'cert-manager'},ports:'9402/TCP'}
   ],
   pods:[
-   {name:'api-gateway-7d9f4b6c5-x2k9p',ns:'production',node:'node-par-01',status:'ok',statusLabel:'Running',restarts:0,age:'2 j',ip:'10.42.1.17',owner:'api-gateway'},
-   {name:'api-gateway-7d9f4b6c5-m4t8q',ns:'production',node:'node-par-02',status:'ok',statusLabel:'Running',restarts:1,age:'2 j',ip:'10.42.2.31',owner:'api-gateway'},
-   {name:'catalog-api-5c8d7f9b4-j7w2n',ns:'production',node:'node-par-03',status:'ok',statusLabel:'Running',restarts:0,age:'5 j',ip:'10.42.3.44',owner:'catalog-api'},
-   {name:'checkout-worker-6b5a49d8f-p9z1x',ns:'production',node:'node-par-01',status:'err',statusLabel:'CrashLoopBackOff',restarts:17,age:'3 h',ip:'10.42.1.58',owner:'checkout-worker'},
-   {name:'checkout-worker-6b5a49d8f-h3k7d',ns:'production',node:'node-par-04',status:'warn',statusLabel:'Running',restarts:4,age:'3 h',ip:'10.42.4.12',owner:'checkout-worker'},
-   {name:'frontend-web-84c6f5d7b-v8n3m',ns:'production',node:'node-par-05',status:'ok',statusLabel:'Running',restarts:0,age:'1 j',ip:'10.42.5.90',owner:'frontend-web'},
-   {name:'postgres-main-0',ns:'production',node:'node-par-02',status:'ok',statusLabel:'Running',restarts:0,age:'30 j',ip:'10.42.2.8',owner:'postgres-main'},
-   {name:'postgres-main-1',ns:'production',node:'node-par-03',status:'ok',statusLabel:'Running',restarts:0,age:'30 j',ip:'10.42.3.9',owner:'postgres-main'},
-   {name:'redis-cache-0',ns:'production',node:'node-par-01',status:'ok',statusLabel:'Running',restarts:0,age:'30 j',ip:'10.42.1.9',owner:'redis-cache'},
-   {name:'prometheus-0',ns:'monitoring',node:'node-par-06',status:'ok',statusLabel:'Running',restarts:2,age:'14 j',ip:'10.42.6.21',owner:'prometheus'},
-   {name:'node-exporter-q4w8e',ns:'monitoring',node:'node-par-01',status:'ok',statusLabel:'Running',restarts:0,age:'30 j',ip:'10.42.1.2',owner:'node-exporter'},
+   {name:'api-gateway-7d9f4b6c5-x2k9p',ns:'production',node:'node-par-01',status:'ok',statusLabel:'Running',restarts:0,age:'2d',ip:'10.42.1.17',owner:'api-gateway'},
+   {name:'api-gateway-7d9f4b6c5-m4t8q',ns:'production',node:'node-par-02',status:'ok',statusLabel:'Running',restarts:1,age:'2d',ip:'10.42.2.31',owner:'api-gateway'},
+   {name:'catalog-api-5c8d7f9b4-j7w2n',ns:'production',node:'node-par-03',status:'ok',statusLabel:'Running',restarts:0,age:'5d',ip:'10.42.3.44',owner:'catalog-api'},
+   {name:'checkout-worker-6b5a49d8f-p9z1x',ns:'production',node:'node-par-01',status:'err',statusLabel:'CrashLoopBackOff',restarts:17,age:'3h',ip:'10.42.1.58',owner:'checkout-worker'},
+   {name:'checkout-worker-6b5a49d8f-h3k7d',ns:'production',node:'node-par-04',status:'warn',statusLabel:'Running',restarts:4,age:'3h',ip:'10.42.4.12',owner:'checkout-worker'},
+   {name:'frontend-web-84c6f5d7b-v8n3m',ns:'production',node:'node-par-05',status:'ok',statusLabel:'Running',restarts:0,age:'1d',ip:'10.42.5.90',owner:'frontend-web'},
+   {name:'postgres-main-0',ns:'production',node:'node-par-02',status:'ok',statusLabel:'Running',restarts:0,age:'30d',ip:'10.42.2.8',owner:'postgres-main'},
+   {name:'postgres-main-1',ns:'production',node:'node-par-03',status:'ok',statusLabel:'Running',restarts:0,age:'30d',ip:'10.42.3.9',owner:'postgres-main'},
+   {name:'redis-cache-0',ns:'production',node:'node-par-01',status:'ok',statusLabel:'Running',restarts:0,age:'30d',ip:'10.42.1.9',owner:'redis-cache'},
+   {name:'prometheus-0',ns:'monitoring',node:'node-par-06',status:'ok',statusLabel:'Running',restarts:2,age:'14d',ip:'10.42.6.21',owner:'prometheus'},
+   {name:'node-exporter-q4w8e',ns:'monitoring',node:'node-par-01',status:'ok',statusLabel:'Running',restarts:0,age:'30d',ip:'10.42.1.2',owner:'node-exporter'},
    {name:'batch-import-28941-t6r5y',ns:'production',node:'node-par-04',status:'warn',statusLabel:'Completed',restarts:0,age:'46 min',ip:'10.42.4.77',owner:'CronJob/batch-import'}
   ],
   services:[
-   {name:'api-gateway',ns:'production',type:'ClusterIP',clusterIP:'10.43.0.12',ports:'8080/TCP, 8443/TCP',age:'34 j',selector:'app=api-gateway'},
-   {name:'catalog-api',ns:'production',type:'ClusterIP',clusterIP:'10.43.0.18',ports:'8080/TCP',age:'21 j',selector:'app=catalog-api'},
-   {name:'frontend-web',ns:'production',type:'LoadBalancer',clusterIP:'10.43.0.25',ports:'80:31244/TCP',age:'45 j',selector:'app=frontend-web',external:'51.83.***.***'},
-   {name:'postgres-main',ns:'production',type:'ClusterIP (headless)',clusterIP:'None',ports:'5432/TCP',age:'90 j',selector:'app=postgres-main'},
-   {name:'redis-cache',ns:'production',type:'ClusterIP (headless)',clusterIP:'None',ports:'6379/TCP',age:'90 j',selector:'app=redis-cache'},
-   {name:'prometheus',ns:'monitoring',type:'ClusterIP',clusterIP:'10.43.1.40',ports:'9090/TCP',age:'60 j',selector:'app=prometheus'},
-   {name:'kubernetes',ns:'default',type:'ClusterIP',clusterIP:'10.43.0.1',ports:'443/TCP',age:'180 j',selector:'—'}
+   {name:'api-gateway',ns:'production',type:'ClusterIP',clusterIP:'10.43.0.12',ports:'8080/TCP, 8443/TCP',age:'34d',selector:'app=api-gateway'},
+   {name:'catalog-api',ns:'production',type:'ClusterIP',clusterIP:'10.43.0.18',ports:'8080/TCP',age:'21d',selector:'app=catalog-api'},
+   {name:'frontend-web',ns:'production',type:'LoadBalancer',clusterIP:'10.43.0.25',ports:'80:31244/TCP',age:'45d',selector:'app=frontend-web',external:'51.83.***.***'},
+   {name:'postgres-main',ns:'production',type:'ClusterIP (headless)',clusterIP:'None',ports:'5432/TCP',age:'90d',selector:'app=postgres-main'},
+   {name:'redis-cache',ns:'production',type:'ClusterIP (headless)',clusterIP:'None',ports:'6379/TCP',age:'90d',selector:'app=redis-cache'},
+   {name:'prometheus',ns:'monitoring',type:'ClusterIP',clusterIP:'10.43.1.40',ports:'9090/TCP',age:'60d',selector:'app=prometheus'},
+   {name:'kubernetes',ns:'default',type:'ClusterIP',clusterIP:'10.43.0.1',ports:'443/TCP',age:'180d',selector:'—'}
   ],
   nodesList:[
-   {name:'node-par-01',role:'worker',status:'Ready',cpu:71,mem:66,pods:38,version:'v1.30.4',age:'180 j'},
-   {name:'node-par-02',role:'worker',status:'Ready',cpu:54,mem:61,pods:33,version:'v1.30.4',age:'180 j'},
-   {name:'node-par-03',role:'worker',status:'Ready',cpu:62,mem:58,pods:35,version:'v1.30.4',age:'180 j'},
-   {name:'node-par-04',role:'worker',status:'Ready',cpu:83,mem:74,pods:41,version:'v1.30.4',age:'120 j'},
-   {name:'node-par-05',role:'worker',status:'Ready',cpu:39,mem:47,pods:26,version:'v1.30.4',age:'120 j'},
-   {name:'node-par-06',role:'control-plane',status:'Ready',cpu:28,mem:44,pods:19,version:'v1.30.4',age:'180 j'}
+   {name:'node-par-01',role:'worker',status:'Ready',cpu:71,mem:66,pods:38,version:'v1.30.4',age:'180d'},
+   {name:'node-par-02',role:'worker',status:'Ready',cpu:54,mem:61,pods:33,version:'v1.30.4',age:'180d'},
+   {name:'node-par-03',role:'worker',status:'Ready',cpu:62,mem:58,pods:35,version:'v1.30.4',age:'180d'},
+   {name:'node-par-04',role:'worker',status:'Ready',cpu:83,mem:74,pods:41,version:'v1.30.4',age:'120d'},
+   {name:'node-par-05',role:'worker',status:'Ready',cpu:39,mem:47,pods:26,version:'v1.30.4',age:'120d'},
+   {name:'node-par-06',role:'control-plane',status:'Ready',cpu:28,mem:44,pods:19,version:'v1.30.4',age:'180d'}
   ],
   events:[
-   {type:'err',reason:'BackOff',obj:'Pod/checkout-worker-6b5a49d8f-p9z1x',msg:'Back-off restarting failed container checkout in pod checkout-worker-6b5a49d8f-p9z1x (production)',count:17,age:'il y a 2 min',ns:'production'},
-   {type:'warn',reason:'Unhealthy',obj:'Pod/checkout-worker-6b5a49d8f-p9z1x',msg:'Readiness probe failed: HTTP probe failed with statuscode: 503',count:42,age:'il y a 4 min',ns:'production'},
-   {type:'warn',reason:'FailedScheduling',obj:'Pod/checkout-worker-6b5a49d8f-r2…',msg:'0/6 nodes are available: 3 Insufficient cpu, 3 node(s) had untolerated taint.',count:3,age:'il y a 18 min',ns:'production'},
-   {type:'normal',reason:'Scaled',obj:'Deployment/api-gateway',msg:'Scaled up replica set api-gateway-7d9f4b6c5 from 3 to 4',count:1,age:'il y a 1 h',ns:'production'},
-   {type:'normal',reason:'Pulled',obj:'Pod/frontend-web-84c6f5d7b-v8n3m',msg:'Successfully pulled image "registry.local/web:3.2.0" in 4.2s',count:1,age:'il y a 1 j',ns:'production'},
-   {type:'normal',reason:'SuccessfulCreate',obj:'StatefulSet/postgres-main',msg:'create Pod postgres-main-2 successful',count:1,age:'il y a 2 j',ns:'production'},
-   {type:'warn',reason:'OOMKilling',obj:'Node/node-par-04',msg:'Memory cgroup out of memory: killed process 2841 (java) score 912',count:1,age:'il y a 5 h',ns:'—'},
-   {type:'normal',reason:'NodeReady',obj:'Node/node-par-06',msg:'Node node-par-06 status is now: NodeReady',count:1,age:'il y a 6 j',ns:'—'}
+   {type:'err',reason:'BackOff',obj:'Pod/checkout-worker-6b5a49d8f-p9z1x',msg:'Back-off restarting failed container checkout in pod checkout-worker-6b5a49d8f-p9z1x (production)',count:17,age:'2 min ago',ns:'production'},
+   {type:'warn',reason:'Unhealthy',obj:'Pod/checkout-worker-6b5a49d8f-p9z1x',msg:'Readiness probe failed: HTTP probe failed with statuscode: 503',count:42,age:'4 min ago',ns:'production'},
+   {type:'warn',reason:'FailedScheduling',obj:'Pod/checkout-worker-6b5a49d8f-r2…',msg:'0/6 nodes are available: 3 Insufficient cpu, 3 node(s) had untolerated taint.',count:3,age:'18 min ago',ns:'production'},
+   {type:'normal',reason:'Scaled',obj:'Deployment/api-gateway',msg:'Scaled up replica set api-gateway-7d9f4b6c5 from 3 to 4',count:1,age:'1 h ago',ns:'production'},
+   {type:'normal',reason:'Pulled',obj:'Pod/frontend-web-84c6f5d7b-v8n3m',msg:'Successfully pulled image "registry.local/web:3.2.0" in 4.2s',count:1,age:'1 d ago',ns:'production'},
+   {type:'normal',reason:'SuccessfulCreate',obj:'StatefulSet/postgres-main',msg:'create Pod postgres-main-2 successful',count:1,age:'2 d ago',ns:'production'},
+   {type:'warn',reason:'OOMKilling',obj:'Node/node-par-04',msg:'Memory cgroup out of memory: killed process 2841 (java) score 912',count:1,age:'5 h ago',ns:'—'},
+   {type:'normal',reason:'NodeReady',obj:'Node/node-par-06',msg:'Node node-par-06 status is now: NodeReady',count:1,age:'6 d ago',ns:'—'}
   ]},
- {id:'staging', name:'staging-eu-west', provider:'Scaleway · Paris', version:'v1.29.7', status:'warn', statusLabel:'Dégradé', nodes:3, cpu:34, mem:41,
+ {id:'staging', name:'staging-eu-west', provider:'Scaleway · Paris', version:'v1.29.7', status:'warn', statusLabel:'Degraded', nodes:3, cpu:34, mem:41,
   namespaces:['staging','ingress','monitoring','kube-system'],
   workloads:[
-   {kind:'Deployment',name:'api-gateway',ns:'staging',ready:2,desired:2,age:'9 j',image:'registry.local/api-gateway:2.15.0-rc.1',status:'ok',cpu:'180m',mem:'290 Mi',labels:{app:'api-gateway',tier:'edge'},ports:'8080/TCP'},
-   {kind:'Deployment',name:'frontend-web',ns:'staging',ready:2,desired:2,age:'9 j',image:'registry.local/web:3.3.0-beta.2',status:'ok',cpu:'120m',mem:'210 Mi',labels:{app:'frontend-web',tier:'frontend'},ports:'3000/TCP'},
-   {kind:'Deployment',name:'catalog-api',ns:'staging',ready:0,desired:1,age:'2 j',image:'registry.local/catalog:1.49.0-rc.3',status:'err',cpu:'0m',mem:'0 Mi',labels:{app:'catalog-api',tier:'backend'},ports:'8080/TCP'},
-   {kind:'StatefulSet',name:'postgres-staging',ns:'staging',ready:1,desired:1,age:'40 j',image:'postgres:16.4',status:'ok',cpu:'240m',mem:'700 Mi',labels:{app:'postgres-staging',tier:'data'},ports:'5432/TCP'},
-   {kind:'DaemonSet',name:'node-exporter',ns:'monitoring',ready:3,desired:3,age:'40 j',image:'prom/node-exporter:v1.8.2',status:'ok',cpu:'30m',mem:'44 Mi',labels:{app:'node-exporter'},ports:'9100/TCP'}
+   {kind:'Deployment',name:'api-gateway',ns:'staging',ready:2,desired:2,age:'9d',image:'registry.local/api-gateway:2.15.0-rc.1',status:'ok',cpu:'180m',mem:'290 Mi',labels:{app:'api-gateway',tier:'edge'},ports:'8080/TCP'},
+   {kind:'Deployment',name:'frontend-web',ns:'staging',ready:2,desired:2,age:'9d',image:'registry.local/web:3.3.0-beta.2',status:'ok',cpu:'120m',mem:'210 Mi',labels:{app:'frontend-web',tier:'frontend'},ports:'3000/TCP'},
+   {kind:'Deployment',name:'catalog-api',ns:'staging',ready:0,desired:1,age:'2d',image:'registry.local/catalog:1.49.0-rc.3',status:'err',cpu:'0m',mem:'0 Mi',labels:{app:'catalog-api',tier:'backend'},ports:'8080/TCP'},
+   {kind:'StatefulSet',name:'postgres-staging',ns:'staging',ready:1,desired:1,age:'40d',image:'postgres:16.4',status:'ok',cpu:'240m',mem:'700 Mi',labels:{app:'postgres-staging',tier:'data'},ports:'5432/TCP'},
+   {kind:'DaemonSet',name:'node-exporter',ns:'monitoring',ready:3,desired:3,age:'40d',image:'prom/node-exporter:v1.8.2',status:'ok',cpu:'30m',mem:'44 Mi',labels:{app:'node-exporter'},ports:'9100/TCP'}
   ],
   pods:[
-   {name:'api-gateway-6f7c8d9b5-a1b2c',ns:'staging',node:'node-stg-01',status:'ok',statusLabel:'Running',restarts:0,age:'9 j',ip:'10.44.1.14',owner:'api-gateway'},
+   {name:'api-gateway-6f7c8d9b5-a1b2c',ns:'staging',node:'node-stg-01',status:'ok',statusLabel:'Running',restarts:0,age:'9d',ip:'10.44.1.14',owner:'api-gateway'},
    {name:'catalog-api-7a8b9c0d1-e3f4g',ns:'staging',node:'node-stg-02',status:'err',statusLabel:'ImagePullBackOff',restarts:0,age:'26 min',ip:'10.44.2.19',owner:'catalog-api'},
-   {name:'frontend-web-5d6e7f8g9-h5i6j',ns:'staging',node:'node-stg-01',status:'ok',statusLabel:'Running',restarts:0,age:'9 j',ip:'10.44.1.22',owner:'frontend-web'},
-   {name:'postgres-staging-0',ns:'staging',node:'node-stg-03',status:'ok',statusLabel:'Running',restarts:1,age:'40 j',ip:'10.44.3.7',owner:'postgres-staging'}
+   {name:'frontend-web-5d6e7f8g9-h5i6j',ns:'staging',node:'node-stg-01',status:'ok',statusLabel:'Running',restarts:0,age:'9d',ip:'10.44.1.22',owner:'frontend-web'},
+   {name:'postgres-staging-0',ns:'staging',node:'node-stg-03',status:'ok',statusLabel:'Running',restarts:1,age:'40d',ip:'10.44.3.7',owner:'postgres-staging'}
   ],
   services:[
-   {name:'api-gateway',ns:'staging',type:'ClusterIP',clusterIP:'10.45.0.11',ports:'8080/TCP',age:'9 j',selector:'app=api-gateway'},
-   {name:'frontend-web',ns:'staging',type:'LoadBalancer',clusterIP:'10.45.0.19',ports:'80:30812/TCP',age:'9 j',selector:'app=frontend-web',external:'51.159.***.***'},
-   {name:'postgres-staging',ns:'staging',type:'ClusterIP (headless)',clusterIP:'None',ports:'5432/TCP',age:'40 j',selector:'app=postgres-staging'}
+   {name:'api-gateway',ns:'staging',type:'ClusterIP',clusterIP:'10.45.0.11',ports:'8080/TCP',age:'9d',selector:'app=api-gateway'},
+   {name:'frontend-web',ns:'staging',type:'LoadBalancer',clusterIP:'10.45.0.19',ports:'80:30812/TCP',age:'9d',selector:'app=frontend-web',external:'51.159.***.***'},
+   {name:'postgres-staging',ns:'staging',type:'ClusterIP (headless)',clusterIP:'None',ports:'5432/TCP',age:'40d',selector:'app=postgres-staging'}
   ],
   nodesList:[
-   {name:'node-stg-01',role:'worker',status:'Ready',cpu:41,mem:48,pods:21,version:'v1.29.7',age:'90 j'},
-   {name:'node-stg-02',role:'worker',status:'Ready',cpu:33,mem:39,pods:17,version:'v1.29.7',age:'90 j'},
-   {name:'node-stg-03',role:'control-plane',status:'Ready',cpu:26,mem:36,pods:12,version:'v1.29.7',age:'90 j'}
+   {name:'node-stg-01',role:'worker',status:'Ready',cpu:41,mem:48,pods:21,version:'v1.29.7',age:'90d'},
+   {name:'node-stg-02',role:'worker',status:'Ready',cpu:33,mem:39,pods:17,version:'v1.29.7',age:'90d'},
+   {name:'node-stg-03',role:'control-plane',status:'Ready',cpu:26,mem:36,pods:12,version:'v1.29.7',age:'90d'}
   ],
   events:[
-   {type:'err',reason:'Failed',obj:'Pod/catalog-api-7a8b9c0d1-e3f4g',msg:'Failed to pull image "registry.local/catalog:1.49.0-rc.3": rpc error: not found',count:8,age:'il y a 3 min',ns:'staging'},
-   {type:'warn',reason:'BackOff',obj:'Pod/catalog-api-7a8b9c0d1-e3f4g',msg:'Back-off pulling image "registry.local/catalog:1.49.0-rc.3"',count:5,age:'il y a 6 min',ns:'staging'},
-   {type:'normal',reason:'Scheduled',obj:'Pod/api-gateway-6f7c8d9b5-a1b2c',msg:'Successfully assigned staging/api-gateway-6f7c8d9b5-a1b2c to node-stg-01',count:1,age:'il y a 9 j',ns:'staging'}
+   {type:'err',reason:'Failed',obj:'Pod/catalog-api-7a8b9c0d1-e3f4g',msg:'Failed to pull image "registry.local/catalog:1.49.0-rc.3": rpc error: not found',count:8,age:'3 min ago',ns:'staging'},
+   {type:'warn',reason:'BackOff',obj:'Pod/catalog-api-7a8b9c0d1-e3f4g',msg:'Back-off pulling image "registry.local/catalog:1.49.0-rc.3"',count:5,age:'6 min ago',ns:'staging'},
+   {type:'normal',reason:'Scheduled',obj:'Pod/api-gateway-6f7c8d9b5-a1b2c',msg:'Successfully assigned staging/api-gateway-6f7c8d9b5-a1b2c to node-stg-01',count:1,age:'9 d ago',ns:'staging'}
   ]},
- {id:'dev-local', name:'dev-local (kind)', provider:'Poste local · Docker', version:'v1.31.0', status:'ok', statusLabel:'Connecté', nodes:1, cpu:12, mem:23,
+ {id:'dev-local', name:'dev-local (kind)', provider:'Local machine · Docker', version:'v1.31.0', status:'ok', statusLabel:'Connected', nodes:1, cpu:12, mem:23,
   namespaces:['default','dev','kube-system'],
   workloads:[
-   {kind:'Deployment',name:'hello-api',ns:'dev',ready:1,desired:1,age:'3 j',image:'registry.local/hello:0.4.2',status:'ok',cpu:'18m',mem:'64 Mi',labels:{app:'hello-api'},ports:'8000/TCP'},
-   {kind:'Deployment',name:'hello-web',ns:'default',ready:1,desired:1,age:'3 j',image:'registry.local/hello-web:0.4.2',status:'ok',cpu:'22m',mem:'80 Mi',labels:{app:'hello-web'},ports:'5173/TCP'}
+   {kind:'Deployment',name:'hello-api',ns:'dev',ready:1,desired:1,age:'3d',image:'registry.local/hello:0.4.2',status:'ok',cpu:'18m',mem:'64 Mi',labels:{app:'hello-api'},ports:'8000/TCP'},
+   {kind:'Deployment',name:'hello-web',ns:'default',ready:1,desired:1,age:'3d',image:'registry.local/hello-web:0.4.2',status:'ok',cpu:'22m',mem:'80 Mi',labels:{app:'hello-web'},ports:'5173/TCP'}
   ],
   pods:[
-   {name:'hello-api-8c9d0e1f2-k3l4m',ns:'dev',node:'kind-control-plane',status:'ok',statusLabel:'Running',restarts:0,age:'3 j',ip:'10.46.0.15',owner:'hello-api'},
-   {name:'hello-web-1a2b3c4d5-n6o7p',ns:'default',node:'kind-control-plane',status:'ok',statusLabel:'Running',restarts:2,age:'3 j',ip:'10.46.0.16',owner:'hello-web'}
+   {name:'hello-api-8c9d0e1f2-k3l4m',ns:'dev',node:'kind-control-plane',status:'ok',statusLabel:'Running',restarts:0,age:'3d',ip:'10.46.0.15',owner:'hello-api'},
+   {name:'hello-web-1a2b3c4d5-n6o7p',ns:'default',node:'kind-control-plane',status:'ok',statusLabel:'Running',restarts:2,age:'3d',ip:'10.46.0.16',owner:'hello-web'}
   ],
   services:[
-   {name:'hello-api',ns:'dev',type:'NodePort',clusterIP:'10.47.0.10',ports:'8000:30080/TCP',age:'3 j',selector:'app=hello-api'},
-   {name:'kubernetes',ns:'default',type:'ClusterIP',clusterIP:'10.47.0.1',ports:'443/TCP',age:'3 j',selector:'—'}
+   {name:'hello-api',ns:'dev',type:'NodePort',clusterIP:'10.47.0.10',ports:'8000:30080/TCP',age:'3d',selector:'app=hello-api'},
+   {name:'kubernetes',ns:'default',type:'ClusterIP',clusterIP:'10.47.0.1',ports:'443/TCP',age:'3d',selector:'—'}
   ],
-  nodesList:[{name:'kind-control-plane',role:'control-plane, worker',status:'Ready',cpu:12,mem:23,pods:9,version:'v1.31.0',age:'3 j'}],
+  nodesList:[{name:'kind-control-plane',role:'control-plane, worker',status:'Ready',cpu:12,mem:23,pods:9,version:'v1.31.0',age:'3d'}],
   events:[
-   {type:'normal',reason:'Started',obj:'Pod/hello-api-8c9d0e1f2-k3l4m',msg:'Started container hello-api',count:1,age:'il y a 3 j',ns:'dev'},
-   {type:'normal',reason:'Created',obj:'Deployment/hello-web',msg:'Created replica set hello-web-1a2b3c4d5',count:1,age:'il y a 3 j',ns:'default'}
+   {type:'normal',reason:'Started',obj:'Pod/hello-api-8c9d0e1f2-k3l4m',msg:'Started container hello-api',count:1,age:'3 d ago',ns:'dev'},
+   {type:'normal',reason:'Created',obj:'Deployment/hello-web',msg:'Created replica set hello-web-1a2b3c4d5',count:1,age:'3 d ago',ns:'default'}
   ]}
 ];
 
@@ -433,12 +433,12 @@ function matchQ(txt){return !state.query||txt.toLowerCase().indexOf(state.query.
 
 /* ============ Chrome render ============ */
 var NAV=[
- {id:'overview',label:"Vue d'ensemble",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>'},
+ {id:'overview',label:"Overview",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>'},
  {id:'workloads',label:'Workloads',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>'},
  {id:'pods',label:'Pods',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 7V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2M8 13h.01M12 13h.01M16 13h.01"/></svg>'},
  {id:'services',label:'Services',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7 11l10-4M7 13l10 4"/></svg>'},
- {id:'nodes',label:'Nœuds',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg>'},
- {id:'events',label:'Événements',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>'}
+ {id:'nodes',label:'Nodes',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg>'},
+ {id:'events',label:'Events',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>'}
 ];
 function renderChrome(){
   var html=CLUSTERS.map(function(c){return '<button type="button" class="cluster-btn'+(c.id===state.cluster.id?' active':'')+'" data-cluster="'+c.id+'"><span class="dot '+c.status+'"></span><span><b>'+esc(c.name)+'</b><span>'+esc(c.provider)+'</span></span><span class="ver">'+esc(c.version)+'</span></button>'}).join('');
@@ -448,18 +448,18 @@ function renderChrome(){
   $('sideNav').innerHTML=NAV.map(function(n){return '<button type="button" data-nav="'+n.id+'" class="'+(state.view===n.id?'active':'')+'">'+n.icon+esc(n.label)+(counts[n.id]?'<span class="cnt">'+counts[n.id]+'</span>':'')+'</button>'}).join('');
   $('tabbar').innerHTML=NAV.map(function(n){return '<button type="button" data-nav="'+n.id+'" class="'+(state.view===n.id?'active':'')+'">'+n.icon+esc(n.label)+'</button>'}).join('');
   document.querySelectorAll('[data-nav]').forEach(function(b){b.addEventListener('click',function(){state.view=b.getAttribute('data-nav');render()})});
-  $('ctxLabel').innerHTML='contexte : <b>'+esc(state.cluster.name)+'</b> · '+esc(state.cluster.version);
+  $('ctxLabel').innerHTML='context: <b>'+esc(state.cluster.name)+'</b> · '+esc(state.cluster.version);
   var c=state.cluster;
-  $('sideFoot').innerHTML='<div class="row"><span>CPU cluster</span><b>'+c.cpu+' %</b></div><div class="meter"><i style="width:'+c.cpu+'%"></i></div><div class="row"><span>Mémoire</span><b>'+c.mem+' %</b></div><div class="meter"><i style="width:'+c.mem+'%"></i></div><div class="row"><span>Nœuds Ready</span><b>'+c.nodes+' / '+c.nodes+'</b></div><div class="row"><span>Mode</span><b style="color:var(--amber)">Démo · API simulée</b></div>';
-  var titles={overview:"Vue d'ensemble",workloads:'Workloads',pods:'Pods',services:'Services & réseau',nodes:'Nœuds',events:'Événements'};
+  $('sideFoot').innerHTML='<div class="row"><span>CPU cluster</span><b>'+c.cpu+' %</b></div><div class="meter"><i style="width:'+c.cpu+'%"></i></div><div class="row"><span>Memory</span><b>'+c.mem+' %</b></div><div class="meter"><i style="width:'+c.mem+'%"></i></div><div class="row"><span>Ready nodes</span><b>'+c.nodes+' / '+c.nodes+'</b></div><div class="row"><span>Mode</span><b style="color:var(--amber)">Demo · Simulated API</b></div>';
+  var titles={overview:"Overview",workloads:'Workloads',pods:'Pods',services:'Services & networking',nodes:'Nodes',events:'Events'};
   $('viewTitle').textContent=titles[state.view];
 }
-function selectCluster(id){ CLUSTERS.forEach(function(c){if(c.id===id)state.cluster=c}); state.ns='all'; closeDrawer(); render(); toast('Cluster « '+state.cluster.name+' » sélectionné'); }
+function selectCluster(id){ CLUSTERS.forEach(function(c){if(c.id===id)state.cluster=c}); state.ns='all'; closeDrawer(); render(); toast('Cluster \u201c'+state.cluster.name+'\u201d selected'); }
 
 /* ============ Views ============ */
 function nsChipsHTML(){
   var c=state.cluster, all=[{ns:'all',n:c.workloads.length+c.pods.length}];
-  var chips='<button type="button" class="chip'+(state.ns==='all'?' active':'')+'" data-ns="all">Tous les namespaces</button>';
+  var chips='<button type="button" class="chip'+(state.ns==='all'?' active':'')+'" data-ns="all">All namespaces</button>';
   c.namespaces.forEach(function(ns){var n=c.workloads.filter(function(w){return w.ns===ns}).length+c.pods.filter(function(p){return p.ns===ns}).length;chips+='<button type="button" class="chip'+(state.ns===ns?' active':'')+'" data-ns="'+esc(ns)+'">'+esc(ns)+'<span class="n">'+n+'</span></button>'});
   return '<div class="ns-chips">'+chips+'</div>';
 }
@@ -470,47 +470,47 @@ function statsHTML(){
   var running=p.filter(function(x){return x.status==='ok'}).length, problems=p.filter(function(x){return x.status!=='ok'}).length;
   var repR=w.reduce(function(a,x){return a+x.ready},0), repD=w.reduce(function(a,x){return a+x.desired},0);
   return '<div class="stats">'
-   +'<div class="stat"><div class="k">Workloads</div><div class="v">'+w.length+'</div><div class="sub"><b>'+repR+'/'+repD+'</b> réplicas prêts</div></div>'
-   +'<div class="stat"><div class="k">Pods</div><div class="v">'+p.length+'</div><div class="sub"><b>'+running+' Running</b>'+(problems?' · <span style="color:var(--amber)">'+problems+' à surveiller</span>':'')+'</div></div>'
-   +'<div class="stat"><div class="k">CPU cluster</div><div class="v">'+c.cpu+'<small> %</small></div><div class="sub">sur '+c.nodes+' nœuds</div></div>'
-   +'<div class="stat"><div class="k">Mémoire</div><div class="v">'+c.mem+'<small> %</small></div><div class="sub">limites : voir les nœuds</div></div></div>';
+   +'<div class="stat"><div class="k">Workloads</div><div class="v">'+w.length+'</div><div class="sub"><b>'+repR+'/'+repD+'</b> replicas ready</div></div>'
+   +'<div class="stat"><div class="k">Pods</div><div class="v">'+p.length+'</div><div class="sub"><b>'+running+' Running</b>'+(problems?' · <span style="color:var(--amber)">'+problems+' to watch</span>':'')+'</div></div>'
+   +'<div class="stat"><div class="k">CPU cluster</div><div class="v">'+c.cpu+'<small> %</small></div><div class="sub">across '+c.nodes+' nodes</div></div>'
+   +'<div class="stat"><div class="k">Memory</div><div class="v">'+c.mem+'<small> %</small></div><div class="sub">limits: see nodes</div></div></div>';
 }
 function workloadRow(w){
   var scalable=w.kind!=='DaemonSet';
-  var rep= scalable? '<span class="rep"><button type="button" data-scale="-1" data-wname="'+esc(w.name)+'" aria-label="Réduire">−</button><span class="num">'+w.ready+'<small>/'+w.desired+'</small></span><button type="button" data-scale="1" data-wname="'+esc(w.name)+'" aria-label="Augmenter">+</button></span>' : '<span class="mono">'+w.ready+'/'+w.desired+' (par nœud)</span>';
+  var rep= scalable? '<span class="rep"><button type="button" data-scale="-1" data-wname="'+esc(w.name)+'" aria-label="Decrease">−</button><span class="num">'+w.ready+'<small>/'+w.desired+'</small></span><button type="button" data-scale="1" data-wname="'+esc(w.name)+'" aria-label="Increase">+</button></span>' : '<span class="mono">'+w.ready+'/'+w.desired+' (par node)</span>';
   return '<tr data-open-w="'+esc(w.name)+'"><td><span class="wname"><span class="kind-tag">'+esc(w.kind.slice(0,4))+'</span>'+esc(w.name)+'</span><div class="mono">'+esc(w.image)+'</div></td><td class="mono hide-m">'+esc(w.ns)+'</td><td>'+pillFor(w.status,w.ready===w.desired?'Healthy':'Degraded')+'</td><td>'+rep+'</td><td class="mono hide-m">'+esc(w.cpu)+' · '+esc(w.mem)+'</td><td class="age hide-m">'+esc(w.age)+'</td></tr>';
 }
 function workloadsPanel(){
   var c=state.cluster, kinds=['Deployment','StatefulSet','DaemonSet'];
   var list=nsWorkloads(c,state.ns).filter(function(w){return w.kind===state.kind&&matchQ(w.name+' '+w.ns)});
-  return '<section class="panel"><div class="panel-head"><div class="kind-tabs">'+kinds.map(function(k){return '<button type="button" data-kind="'+k+'" class="'+(state.kind===k?'active':'')+'">'+k+'s</button>'}).join('')+'</div><span class="hint">'+list.length+' ressource(s)</span><div class="spacer"></div><span class="hint">cliquez une ligne pour le détail, le YAML et les logs</span></div>'
-   +(list.length? '<div style="overflow-x:auto"><table><thead><tr><th>Nom</th><th class="hide-m">Namespace</th><th>État</th><th>Réplicas</th><th class="hide-m">CPU · Mém.</th><th class="hide-m">Âge</th></tr></thead><tbody>'+list.map(workloadRow).join('')+'</tbody></table></div>' : '<div class="empty">Aucun '+esc(state.kind)+' dans ce périmètre.</div>')
+  return '<section class="panel"><div class="panel-head"><div class="kind-tabs">'+kinds.map(function(k){return '<button type="button" data-kind="'+k+'" class="'+(state.kind===k?'active':'')+'">'+k+'s</button>'}).join('')+'</div><span class="hint">'+list.length+' resource(s)</span><div class="spacer"></div><span class="hint">click a row for details, YAML and logs</span></div>'
+   +(list.length? '<div style="overflow-x:auto"><table><thead><tr><th>Name</th><th class="hide-m">Namespace</th><th>Status</th><th>Replicas</th><th class="hide-m">CPU · Mem.</th><th class="hide-m">Age</th></tr></thead><tbody>'+list.map(workloadRow).join('')+'</tbody></table></div>' : '<div class="empty">No '+esc(state.kind)+' in this scope.</div>')
    +'</section>';
 }
 function podsPanel(limit){
   var c=state.cluster, all=nsPods(c,state.ns).filter(function(p){return matchQ(p.name+' '+p.ns+' '+p.owner)});
   var list=all; if(limit)list=all.slice(0,limit);
-  var hint=(limit&&all.length>list.length)? list.length+' pods récents sur '+all.length+' — tout voir dans l\'onglet Pods' : list.length+' pod(s)';
+  var hint=(limit&&all.length>list.length)? list.length+' recent pods out of '+all.length+' — see all in the Pods tab' : list.length+' pod(s)';
   return '<section class="panel"><div class="panel-head"><h2>Pods</h2><span class="hint">'+hint+'</span></div>'
-   +(list.length? '<div style="overflow-x:auto"><table><thead><tr><th>Nom</th><th>État</th><th class="hide-m">Nœud</th><th class="hide-m">IP</th><th>Restarts</th><th class="hide-m">Âge</th></tr></thead><tbody>'+list.map(function(p){return '<tr data-open-p="'+esc(p.name)+'"><td><span class="wname">'+esc(p.name)+'</span><div class="mono">'+esc(p.ns)+' · '+esc(p.owner)+'</div></td><td>'+pillFor(p.status,p.statusLabel)+'</td><td class="mono hide-m">'+esc(p.node)+'</td><td class="mono hide-m">'+esc(p.ip)+'</td><td class="mono" style="'+(p.restarts>3?'color:var(--amber)':'')+'">'+p.restarts+'</td><td class="age hide-m">'+esc(p.age)+'</td></tr>'}).join('')+'</tbody></table></div>' : '<div class="empty">Aucun pod dans ce périmètre.</div>')
+   +(list.length? '<div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Status</th><th class="hide-m">Node</th><th class="hide-m">IP</th><th>Restarts</th><th class="hide-m">Age</th></tr></thead><tbody>'+list.map(function(p){return '<tr data-open-p="'+esc(p.name)+'"><td><span class="wname">'+esc(p.name)+'</span><div class="mono">'+esc(p.ns)+' · '+esc(p.owner)+'</div></td><td>'+pillFor(p.status,p.statusLabel)+'</td><td class="mono hide-m">'+esc(p.node)+'</td><td class="mono hide-m">'+esc(p.ip)+'</td><td class="mono" style="'+(p.restarts>3?'color:var(--amber)':'')+'">'+p.restarts+'</td><td class="age hide-m">'+esc(p.age)+'</td></tr>'}).join('')+'</tbody></table></div>' : '<div class="empty">No pods in this scope.</div>')
    +'</section>';
 }
 function servicesPanel(){
   var c=state.cluster, list=nsServices(c,state.ns).filter(function(s){return matchQ(s.name+' '+s.ns)});
   return '<section class="panel"><div class="panel-head"><h2>Services</h2><span class="hint">'+list.length+' service(s) · Ingress via ingress-nginx</span></div>'
-   +(list.length? '<div style="overflow-x:auto"><table><thead><tr><th>Nom</th><th>Type</th><th class="hide-m">Cluster IP</th><th>Ports</th><th class="hide-m">Sélecteur</th><th class="hide-m">Âge</th></tr></thead><tbody>'+list.map(function(s){return '<tr data-open-s="'+esc(s.name)+'"><td><span class="wname">'+esc(s.name)+'</span><div class="mono">'+esc(s.ns)+(s.external?' · ext: '+esc(s.external):'')+'</div></td><td><span class="pill info">'+esc(s.type)+'</span></td><td class="mono hide-m">'+esc(s.clusterIP)+'</td><td class="mono">'+esc(s.ports)+'</td><td class="mono hide-m">'+esc(s.selector)+'</td><td class="age hide-m">'+esc(s.age)+'</td></tr>'}).join('')+'</tbody></table></div>' : '<div class="empty">Aucun service dans ce périmètre.</div>')
+   +(list.length? '<div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Type</th><th class="hide-m">Cluster IP</th><th>Ports</th><th class="hide-m">Selector</th><th class="hide-m">Age</th></tr></thead><tbody>'+list.map(function(s){return '<tr data-open-s="'+esc(s.name)+'"><td><span class="wname">'+esc(s.name)+'</span><div class="mono">'+esc(s.ns)+(s.external?' · ext: '+esc(s.external):'')+'</div></td><td><span class="pill info">'+esc(s.type)+'</span></td><td class="mono hide-m">'+esc(s.clusterIP)+'</td><td class="mono">'+esc(s.ports)+'</td><td class="mono hide-m">'+esc(s.selector)+'</td><td class="age hide-m">'+esc(s.age)+'</td></tr>'}).join('')+'</tbody></table></div>' : '<div class="empty">No services in this scope.</div>')
    +'</section>';
 }
 function eventsPanel(full){
   var c=state.cluster, list=nsEvents(c,state.ns).filter(function(e){return (state.evFilter==='all'||e.type===state.evFilter)&&matchQ(e.obj+' '+e.msg)});
-  var filters=full? '<div class="kind-tabs"><button type="button" data-evf="all" class="'+(state.evFilter==='all'?'active':'')+'">Tous</button><button type="button" data-evf="normal" class="'+(state.evFilter==='normal'?'active':'')+'">Normal</button><button type="button" data-evf="warn" class="'+(state.evFilter==='warn'?'active':'')+'">Warning</button><button type="button" data-evf="err" class="'+(state.evFilter==='err'?'active':'')+'">Erreurs</button></div>' : '';
-  return '<section class="panel"><div class="panel-head"><h2>Événements du cluster</h2>'+filters+'<span class="hint">'+list.length+' événement(s) · source : API Events v1</span></div>'
-   +(list.length? list.map(function(e){return '<div class="ev '+e.type+'"><div class="ic">'+(e.type==='err'?'✕':e.type==='warn'?'!':'✓')+'</div><div style="min-width:0"><b>'+esc(e.reason)+'</b> <span class="mono">×'+e.count+'</span><p>'+esc(e.msg)+'</p></div><div class="meta"><div class="obj">'+esc(e.obj)+'</div><div class="age hide-m">'+esc(e.age)+'</div></div></div>'}).join('') : '<div class="empty">Aucun événement pour ce filtre.</div>')
+  var filters=full? '<div class="kind-tabs"><button type="button" data-evf="all" class="'+(state.evFilter==='all'?'active':'')+'">All</button><button type="button" data-evf="normal" class="'+(state.evFilter==='normal'?'active':'')+'">Normal</button><button type="button" data-evf="warn" class="'+(state.evFilter==='warn'?'active':'')+'">Warning</button><button type="button" data-evf="err" class="'+(state.evFilter==='err'?'active':'')+'">Errors</button></div>' : '';
+  return '<section class="panel"><div class="panel-head"><h2>Cluster events</h2>'+filters+'<span class="hint">'+list.length+' event(s) · source: Events API v1</span></div>'
+   +(list.length? list.map(function(e){return '<div class="ev '+e.type+'"><div class="ic">'+(e.type==='err'?'✕':e.type==='warn'?'!':'✓')+'</div><div style="min-width:0"><b>'+esc(e.reason)+'</b> <span class="mono">×'+e.count+'</span><p>'+esc(e.msg)+'</p></div><div class="meta"><div class="obj">'+esc(e.obj)+'</div><div class="age hide-m">'+esc(e.age)+'</div></div></div>'}).join('') : '<div class="empty">No events for this filter.</div>')
    +'</section>';
 }
 function nodesPanel(){
   var c=state.cluster;
-  return '<section class="panel"><div class="panel-head"><h2>Nœuds</h2><span class="hint">'+c.nodesList.length+' nœud(s) · '+esc(c.version)+'</span></div><div class="node-grid">'
+  return '<section class="panel"><div class="panel-head"><h2>Nodes</h2><span class="hint">'+c.nodesList.length+' node(s) · '+esc(c.version)+'</span></div><div class="node-grid">'
    +c.nodesList.map(function(n){return '<div class="node"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(n.name)+'</b>'+pillFor('ok',n.status)+'</div><div class="role">'+esc(n.role)+' · '+esc(n.version)+' · '+esc(n.age)+'</div><div class="bars"><div class="bar-row"><span>CPU</span><div class="meter"><i style="width:'+n.cpu+'%"></i></div><span>'+n.cpu+'%</span></div><div class="bar-row"><span>MEM</span><div class="meter"><i style="width:'+n.mem+'%"></i></div><span>'+n.mem+'%</span></div><div class="bar-row"><span>PODS</span><div class="mono" style="color:var(--text)">'+n.pods+'</div><span></span></div></div></div>'}).join('')
    +'</div></section>';
 }
@@ -523,7 +523,7 @@ function render(){
   else if(state.view==='services'){ html+=servicesPanel(); }
   else if(state.view==='nodes'){ html+=nodesPanel(); }
   else if(state.view==='events'){ html+=eventsPanel(true); }
-  html+='<p class="foot-note">Données de démonstration réalistes — aucun cluster réel n\'est connecté. Les actions (scale, restart) simulent l\'API Kubernetes.</p>';
+  html+='<p class="foot-note">Realistic demo data — no real cluster is connected. Actions (scale, restart) simulate the Kubernetes API.</p>';
   el.innerHTML=html;
   bindChips(el);
   el.querySelectorAll('[data-kind]').forEach(function(b){b.addEventListener('click',function(){state.kind=b.getAttribute('data-kind');render()})});
@@ -542,7 +542,7 @@ function applyScale(w,newDesired){
   else { w.ready=newDesired; }
   w.status=(w.ready===w.desired&&w.desired>0)?'ok':(w.desired===0?'warn':'warn');
   if(w.name==='checkout-worker'&&newDesired<=5){ /* keep demo quirk: one replica stays degraded */ }
-  toast('Scale : '+w.name+' → '+newDesired+' réplica(s) (kubectl scale)');
+  toast('Scaled: '+w.name+' → '+newDesired+' replica(s) (kubectl scale)');
 }
 function quickScale(name,delta){
   var w=state.cluster.workloads.find(function(x){return x.name===name});
@@ -625,9 +625,9 @@ function paintLogs(owner){
     return '<div class="ln"><span class="t">'+l.t+'</span> <span class="lvl-'+l.lvl.toLowerCase()+'">'+l.lvl.padEnd(5)+'</span> ['+esc(owner)+'] '+msg+'</div>';
   }).join('');
   var atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<60;
-  box.innerHTML=html||'<div class="ln">Aucune ligne ne correspond à la recherche.</div>';
+  box.innerHTML=html||'<div class="ln">No lines match the search.</div>';
   if(atBottom||logFollow)box.scrollTop=box.scrollHeight;
-  var cnt=$('logCount'); if(cnt)cnt.textContent=logLines.length+' lignes · kubectl logs -f';
+  var cnt=$('logCount'); if(cnt)cnt.textContent=logLines.length+' lines · kubectl logs -f';
 }
 
 /* ============ Drawer ============ */
@@ -646,12 +646,12 @@ function renderDrawer(){
   document.querySelectorAll('#drawerTabs button').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-tab')===drawerTab)});
   if(selected.type==='workload'){
     $('dTitle').textContent=r.name; $('dSub').textContent=r.kind+' · namespace '+r.ns+' · '+r.image;
-    $('dStatus').className='pill '+(r.status==='ok'?'ok':r.status==='warn'?'warn':'err'); $('dStatus').textContent=r.ready+'/'+r.desired+' prêts';
+    $('dStatus').className='pill '+(r.status==='ok'?'ok':r.status==='warn'?'warn':'err'); $('dStatus').textContent=r.ready+'/'+r.desired+' ready';
     if(drawerTab==='detail'){
       var scalable=r.kind!=='DaemonSet';
-      body.innerHTML='<dl class="kv"><dt>Kind</dt><dd>'+esc(r.kind)+'</dd><dt>Namespace</dt><dd>'+esc(r.ns)+'</dd><dt>Image</dt><dd>'+esc(r.image)+'</dd><dt>Ports</dt><dd>'+esc(r.ports)+'</dd><dt>CPU / Mém.</dt><dd>'+esc(r.cpu)+' · '+esc(r.mem)+'</dd><dt>Âge</dt><dd>'+esc(r.age)+'</dd><dt>Labels</dt><dd>'+Object.keys(r.labels).map(function(k){return '<span class="tag">'+esc(k)+'='+esc(r.labels[k])+'</span>'}).join('')+'</dd></dl>'
-      +(scalable? '<div class="scale-box"><h4>Scaler le workload</h4><p>Équivalent de <span class="mono">kubectl scale '+r.kind.toLowerCase()+'/'+r.name+' --replicas=N</span>. Les nouveaux pods sont planifiés immédiatement.</p><div class="scale-ctl"><button type="button" class="step" id="scMinus" aria-label="Réduire">−</button><span class="big" id="scVal">'+pendingScale+'</span><button type="button" class="step" id="scPlus" aria-label="Augmenter">+</button><input type="range" id="scRange" min="0" max="12" value="'+pendingScale+'" aria-label="Nombre de réplicas"/><button type="button" class="btn primary" id="scApply">Appliquer</button></div><p style="margin-top:10px">Actuellement : <b>'+r.ready+'/'+r.desired+'</b> réplicas prêts.</p></div>' : '<div class="scale-box"><h4>DaemonSet</h4><p>Un pod par nœud éligible ('+r.desired+' nœuds) — le scaling manuel ne s\'applique pas.</p></div>')
-      +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="actRestart">↻ Redémarrer (rollout restart)</button><button type="button" class="btn" id="actYaml">Voir le YAML</button><button type="button" class="btn" id="actLogs">Ouvrir les logs</button></div>';
+      body.innerHTML='<dl class="kv"><dt>Kind</dt><dd>'+esc(r.kind)+'</dd><dt>Namespace</dt><dd>'+esc(r.ns)+'</dd><dt>Image</dt><dd>'+esc(r.image)+'</dd><dt>Ports</dt><dd>'+esc(r.ports)+'</dd><dt>CPU / Mem.</dt><dd>'+esc(r.cpu)+' · '+esc(r.mem)+'</dd><dt>Age</dt><dd>'+esc(r.age)+'</dd><dt>Labels</dt><dd>'+Object.keys(r.labels).map(function(k){return '<span class="tag">'+esc(k)+'='+esc(r.labels[k])+'</span>'}).join('')+'</dd></dl>'
+      +(scalable? '<div class="scale-box"><h4>Scale the workload</h4><p>Equivalent of <span class="mono">kubectl scale '+r.kind.toLowerCase()+'/'+r.name+' --replicas=N</span>. New pods are scheduled immediately.</p><div class="scale-ctl"><button type="button" class="step" id="scMinus" aria-label="Decrease">−</button><span class="big" id="scVal">'+pendingScale+'</span><button type="button" class="step" id="scPlus" aria-label="Increase">+</button><input type="range" id="scRange" min="0" max="12" value="'+pendingScale+'" aria-label="Number of replicas"/><button type="button" class="btn primary" id="scApply">Apply</button></div><p style="margin-top:10px">Currently: <b>'+r.ready+'/'+r.desired+'</b> replicas ready.</p></div>' : '<div class="scale-box"><h4>DaemonSet</h4><p>One pod per eligible node ('+r.desired+' nodes) — manual scaling does not apply.</p></div>')
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="actRestart">↻ Restart (rollout restart)</button><button type="button" class="btn" id="actYaml">View YAML</button><button type="button" class="btn" id="actLogs">Open logs</button></div>';
       if(scalable){
         var upd=function(v){pendingScale=Math.max(0,Math.min(12,v));$('scVal').textContent=pendingScale;$('scRange').value=pendingScale};
         $('scMinus').addEventListener('click',function(){upd(pendingScale-1)});
@@ -659,24 +659,24 @@ function renderDrawer(){
         $('scRange').addEventListener('input',function(){upd(parseInt(this.value,10))});
         $('scApply').addEventListener('click',function(){applyScale(r,pendingScale);render();renderDrawer()});
       }
-      $('actRestart').addEventListener('click',function(){toast('Rollout restart déclenché pour '+r.name)});
+      $('actRestart').addEventListener('click',function(){toast('Rollout restart triggered for '+r.name)});
       $('actYaml').addEventListener('click',function(){drawerTab='yaml';renderDrawer()});
       $('actLogs').addEventListener('click',function(){drawerTab='logs';renderDrawer()});
     } else if(drawerTab==='yaml'){
-      body.innerHTML='<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button type="button" class="btn small" id="cpYaml">Copier le YAML</button><button type="button" class="btn small" id="dlYaml">Télécharger .yaml</button><span class="hint mono" style="align-self:center">kubectl get '+r.kind.toLowerCase()+' '+r.name+' -n '+r.ns+' -o yaml</span></div><pre class="code">'+highlightYaml(yamlFor(r))+'</pre>';
+      body.innerHTML='<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button type="button" class="btn small" id="cpYaml">Copy YAML</button><button type="button" class="btn small" id="dlYaml">Download .yaml</button><span class="hint mono" style="align-self:center">kubectl get '+r.kind.toLowerCase()+' '+r.name+' -n '+r.ns+' -o yaml</span></div><pre class="code">'+highlightYaml(yamlFor(r))+'</pre>';
       bindYamlButtons(yamlFor(r),r.name);
     } else if(drawerTab==='logs'){ renderLogsTab(r.name); }
     else { renderEventsTab(r.name); }
   }
   if(selected.type==='pod'){
-    $('dTitle').textContent=r.name; $('dSub').textContent='Pod · namespace '+r.ns+' · nœud '+r.node;
+    $('dTitle').textContent=r.name; $('dSub').textContent='Pod · namespace '+r.ns+' · node '+r.node;
     $('dStatus').className='pill '+(r.status==='ok'?'ok':r.status==='warn'?'warn':'err'); $('dStatus').textContent=r.statusLabel;
     if(drawerTab==='detail'||drawerTab==='yaml'){
-      if(drawerTab==='yaml'){ body.innerHTML='<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" class="btn small" id="cpYaml">Copier le YAML</button><button type="button" class="btn small" id="dlYaml">Télécharger .yaml</button></div><pre class="code">'+highlightYaml(podYaml(r))+'</pre>'; bindYamlButtons(podYaml(r),r.name); }
+      if(drawerTab==='yaml'){ body.innerHTML='<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" class="btn small" id="cpYaml">Copy YAML</button><button type="button" class="btn small" id="dlYaml">Download .yaml</button></div><pre class="code">'+highlightYaml(podYaml(r))+'</pre>'; bindYamlButtons(podYaml(r),r.name); }
       else{
-        body.innerHTML='<dl class="kv"><dt>État</dt><dd>'+esc(r.statusLabel)+'</dd><dt>Namespace</dt><dd>'+esc(r.ns)+'</dd><dt>Nœud</dt><dd>'+esc(r.node)+'</dd><dt>IP du pod</dt><dd>'+esc(r.ip)+'</dd><dt>Contrôleur</dt><dd>'+esc(r.owner)+'</dd><dt>Restarts</dt><dd>'+r.restarts+'</dd><dt>Âge</dt><dd>'+esc(r.age)+'</dd></dl><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="actRestart">↻ Redémarrer le pod</button><button type="button" class="btn danger" id="actDelete">Supprimer le pod</button></div><p style="color:var(--muted);font-size:12.5px;margin-top:12px">La suppression est sûre : le contrôleur « '+esc(r.owner)+' » recréera un pod de remplacement.</p>';
-        $('actRestart').addEventListener('click',function(){r.restarts++;toast('Pod '+r.name+' redémarré');render();renderDrawer()});
-        $('actDelete').addEventListener('click',function(){ var idx=state.cluster.pods.indexOf(r); if(idx>-1)state.cluster.pods.splice(idx,1); closeDrawer(); render(); toast('Pod supprimé — le contrôleur va le recréer'); });
+        body.innerHTML='<dl class="kv"><dt>Status</dt><dd>'+esc(r.statusLabel)+'</dd><dt>Namespace</dt><dd>'+esc(r.ns)+'</dd><dt>Node</dt><dd>'+esc(r.node)+'</dd><dt>Pod IP</dt><dd>'+esc(r.ip)+'</dd><dt>Controller</dt><dd>'+esc(r.owner)+'</dd><dt>Restarts</dt><dd>'+r.restarts+'</dd><dt>Age</dt><dd>'+esc(r.age)+'</dd></dl><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="actRestart">↻ Restart pod</button><button type="button" class="btn danger" id="actDelete">Delete pod</button></div><p style="color:var(--muted);font-size:12.5px;margin-top:12px">Deleting is safe: the controller \u201c'+esc(r.owner)+'\u201d will recreate a replacement pod.</p>';
+        $('actRestart').addEventListener('click',function(){r.restarts++;toast('Pod '+r.name+' restarted');render();renderDrawer()});
+        $('actDelete').addEventListener('click',function(){ var idx=state.cluster.pods.indexOf(r); if(idx>-1)state.cluster.pods.splice(idx,1); closeDrawer(); render(); toast('Pod deleted — the controller will recreate it'); });
       }
     } else if(drawerTab==='logs'){ renderLogsTab(r.owner); }
     else { renderEventsTab(r.name); }
@@ -684,32 +684,32 @@ function renderDrawer(){
   if(selected.type==='service'){
     $('dTitle').textContent=r.name; $('dSub').textContent='Service · namespace '+r.ns;
     $('dStatus').className='pill info'; $('dStatus').textContent=r.type;
-    if(drawerTab==='yaml'){ body.innerHTML='<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" class="btn small" id="cpYaml">Copier le YAML</button><button type="button" class="btn small" id="dlYaml">Télécharger .yaml</button></div><pre class="code">'+highlightYaml(svcYaml(r))+'</pre>'; bindYamlButtons(svcYaml(r),r.name); }
-    else if(drawerTab==='logs'){ body.innerHTML='<div class="empty">Un Service n\'a pas de logs propres — ouvrez un de ses pods depuis l\'onglet Pods.</div>'; }
+    if(drawerTab==='yaml'){ body.innerHTML='<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" class="btn small" id="cpYaml">Copy YAML</button><button type="button" class="btn small" id="dlYaml">Download .yaml</button></div><pre class="code">'+highlightYaml(svcYaml(r))+'</pre>'; bindYamlButtons(svcYaml(r),r.name); }
+    else if(drawerTab==='logs'){ body.innerHTML='<div class="empty">A Service has no logs of its own — open one of its pods from the Pods tab.</div>'; }
     else if(drawerTab==='events'){ renderEventsTab(r.name); }
-    else{ body.innerHTML='<dl class="kv"><dt>Type</dt><dd>'+esc(r.type)+'</dd><dt>Namespace</dt><dd>'+esc(r.ns)+'</dd><dt>Cluster IP</dt><dd>'+esc(r.clusterIP)+'</dd>'+(r.external?'<dt>IP externe</dt><dd>'+esc(r.external)+'</dd>':'')+'<dt>Ports</dt><dd>'+esc(r.ports)+'</dd><dt>Sélecteur</dt><dd>'+esc(r.selector)+'</dd><dt>Âge</dt><dd>'+esc(r.age)+'</dd></dl>'; }
+    else{ body.innerHTML='<dl class="kv"><dt>Type</dt><dd>'+esc(r.type)+'</dd><dt>Namespace</dt><dd>'+esc(r.ns)+'</dd><dt>Cluster IP</dt><dd>'+esc(r.clusterIP)+'</dd>'+(r.external?'<dt>External IP</dt><dd>'+esc(r.external)+'</dd>':'')+'<dt>Ports</dt><dd>'+esc(r.ports)+'</dd><dt>Selector</dt><dd>'+esc(r.selector)+'</dd><dt>Age</dt><dd>'+esc(r.age)+'</dd></dl>'; }
   }
 }
 function bindYamlButtons(text,name){
   var cp=$('cpYaml'), dl=$('dlYaml');
-  if(cp)cp.addEventListener('click',function(){ if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){toast('Manifest copié dans le presse-papiers')}); });
-  if(dl)dl.addEventListener('click',function(){ var blob=new Blob([text],{type:'text/yaml'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name+'.yaml'; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href)},2000); toast('Fichier '+name+'.yaml téléchargé'); });
+  if(cp)cp.addEventListener('click',function(){ if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){toast('Manifest copied to clipboard')}); });
+  if(dl)dl.addEventListener('click',function(){ var blob=new Blob([text],{type:'text/yaml'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name+'.yaml'; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href)},2000); toast('File '+name+'.yaml downloaded'); });
 }
 function renderLogsTab(owner){
   var body=$('drawerBody'); seedLogs(owner);
-  body.innerHTML='<div class="log-tools"><label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="logSearch" type="search" placeholder="Rechercher dans les logs… (ex. ERROR, orders)"/></label>'
-   +'<label class="switch"><input type="checkbox" id="logFollow" '+(logFollow?'checked':'')+'/> Suivi en direct (-f)</label>'
-   +'<button type="button" class="btn small" id="logClear">Effacer</button><button type="button" class="btn small" id="logDl">Télécharger</button></div>'
+  body.innerHTML='<div class="log-tools"><label class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="logSearch" type="search" placeholder="Search logs… (e.g. ERROR, orders)"/></label>'
+   +'<label class="switch"><input type="checkbox" id="logFollow" '+(logFollow?'checked':'')+'/> Live follow (-f)</label>'
+   +'<button type="button" class="btn small" id="logClear">Clear</button><button type="button" class="btn small" id="logDl">Download</button></div>'
    +'<div class="logview" id="logView"></div><p class="hint mono" id="logCount" style="margin-top:8px"></p>';
   paintLogs(owner); startFollow(owner);
   $('logSearch').addEventListener('input',function(){paintLogs(owner)});
-  $('logFollow').addEventListener('change',function(){logFollow=this.checked; if(logFollow)startFollow(owner); else stopFollow(); toast(logFollow?'Suivi des logs activé':'Suivi des logs en pause')});
+  $('logFollow').addEventListener('change',function(){logFollow=this.checked; if(logFollow)startFollow(owner); else stopFollow(); toast(logFollow?'Log follow enabled':'Log follow paused')});
   $('logClear').addEventListener('click',function(){logLines=[];paintLogs(owner)});
   $('logDl').addEventListener('click',function(){ var txt=logLines.map(function(l){return l.t+' '+l.lvl+' ['+owner+'] '+l.msg}).join('\n'); var blob=new Blob([txt],{type:'text/plain'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=owner+'.log'; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href)},2000); });
 }
 function renderEventsTab(name){
   var evs=relatedEvents(name);
-  $('drawerBody').innerHTML= evs.length? evs.map(function(e){return '<div class="ev '+e.type+'" style="border:1px solid var(--line);border-radius:10px;margin-bottom:8px"><div class="ic">'+(e.type==='err'?'✕':e.type==='warn'?'!':'✓')+'</div><div style="min-width:0"><b>'+esc(e.reason)+'</b> <span class="mono">×'+e.count+'</span><p>'+esc(e.msg)+'</p></div><div class="meta"><div class="age hide-m">'+esc(e.age)+'</div></div></div>'}).join('') : '<div class="empty">Aucun événement récent pour cette ressource. Les événements Kubernetes sont conservés environ 1 heure par défaut.</div>';
+  $('drawerBody').innerHTML= evs.length? evs.map(function(e){return '<div class="ev '+e.type+'" style="border:1px solid var(--line);border-radius:10px;margin-bottom:8px"><div class="ic">'+(e.type==='err'?'✕':e.type==='warn'?'!':'✓')+'</div><div style="min-width:0"><b>'+esc(e.reason)+'</b> <span class="mono">×'+e.count+'</span><p>'+esc(e.msg)+'</p></div><div class="meta"><div class="age hide-m">'+esc(e.age)+'</div></div></div>'}).join('') : '<div class="empty">No recent events for this resource. Kubernetes events are kept for about 1 hour by default.</div>';
 }
 
 /* ============ Wiring ============ */
@@ -718,8 +718,8 @@ $('drawerClose').addEventListener('click',closeDrawer);
 $('scrim').addEventListener('click',closeDrawer);
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer()});
 $('globalSearch').addEventListener('input',function(){state.query=this.value; if(state.view!=='workloads'&&state.view!=='overview'&&state.view!=='pods'&&state.view!=='events')state.view='overview'; render()});
-$('refreshBtn').addEventListener('click',function(){render();toast('Données actualisées depuis l\'API server')});
-$('addClusterBtn').addEventListener('click',function(){toast('Démo : ajoutez un contexte via ~/.kube/config pour connecter un vrai cluster')});
+$('refreshBtn').addEventListener('click',function(){render();toast('Data refreshed from the API server')});
+$('addClusterBtn').addEventListener('click',function(){toast('Demo: add a context via ~/.kube/config to connect a real cluster')});
 render();
 </script>
 </body>
