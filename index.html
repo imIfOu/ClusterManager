@@ -268,6 +268,30 @@ pre.code .k{color:var(--violet)} pre.code .s{color:var(--stamp)} pre.code .n{col
 .node{cursor:pointer} .node:hover{border-color:var(--line2);background:rgba(255,255,255,.04)}
 .spark{margin-top:8px}
 .spark svg{width:100%;height:auto;display:block}
+/* ---- real GKE mode ---- */
+.mode-badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;border:1px solid var(--line2);white-space:nowrap}
+.mode-badge.demo{color:var(--amber);border-color:rgba(232,180,74,.4)}
+.mode-badge.real{color:var(--stamp);border-color:rgba(124,188,84,.45)}
+.mode-badge.error{color:var(--red);border-color:rgba(232,93,106,.45)}
+.gke-steps{display:grid;gap:10px}
+.gke-step{border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:rgba(255,255,255,.02)}
+.gke-step.done{border-color:rgba(124,188,84,.4)}
+.gke-step h4{margin:0 0 4px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gke-step h4 .n{width:24px;height:24px;border-radius:50%;background:var(--foil-2);border:1px solid var(--line2);display:grid;place-items:center;font-family:var(--mono);font-size:12px;flex:none}
+.gke-step p{margin:0 0 9px;font-size:12.5px;color:var(--muted)}
+.gke-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+@media(max-width:560px){.gke-form{grid-template-columns:1fr}}
+.gke-form label{font-size:12px;color:var(--muted);display:grid;gap:5px}
+.gke-form input,.gke-form select{background:#07080d;border:1px solid var(--line2);border-radius:9px;color:var(--text);padding:9px 11px;min-height:40px;width:100%}
+.gke-cmd{background:#07080d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:12px;line-height:1.65;color:#c9d4e8;white-space:pre-wrap;word-break:break-all;margin:0 0 8px}
+.gke-cmd .prompt{color:var(--stamp)}
+.gke-note{border:1px solid rgba(232,180,74,.4);background:rgba(232,180,74,.06);border-radius:11px;padding:11px 13px;font-size:12.5px;color:var(--text);margin-bottom:12px}
+.gke-note b{color:var(--amber)}
+.bridge-status{display:flex;gap:9px;align-items:flex-start;flex-wrap:wrap;border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:13px;margin-bottom:12px;background:rgba(255,255,255,.02)}
+.bridge-status.ok{border-color:rgba(124,188,84,.45)} .bridge-status.err{border-color:rgba(232,93,106,.45)}
+.ctx-list{display:grid;gap:7px;margin-top:8px}
+.ctx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-family:var(--mono);font-size:12px}
+.ctx-row.current{border-color:rgba(124,188,84,.45)}
 /* ---- pod cards (mobile reflow of the pods table) ---- */
 .pod-cards{display:none}
 .pod-card{border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02);padding:13px 14px;cursor:pointer}
@@ -328,7 +352,6 @@ pre.code .k{color:var(--violet)} pre.code .s{color:var(--stamp)} pre.code .n{col
       <div class="side-label">Clusters · kubeconfig</div>
       <div class="cluster-list" id="clusterList"></div>
       <div class="manage-bar"><button type="button" class="btn small ghost" id="manageClustersBtn">⚙ Gérer les clusters — ordre, nom, visibilité</button></div>
-      <p style="font-size:11px;color:var(--faint);margin:6px 2px 0;line-height:1.4">Provider détecté affiché en texte (GCP, AWS, Azure, OVH, Scaleway…). Renommage et ordre sont locaux à l’app. Connexion auto désactivée par défaut — voir Paramètres.</p>
     </div>
     <div>
       <div class="side-label">Navigation</div>
@@ -345,8 +368,10 @@ pre.code .k{color:var(--violet)} pre.code .s{color:var(--stamp)} pre.code .n{col
       <div class="spacer"></div>
       <label class="field searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="globalSearch" type="search" placeholder="Rechercher un workload, un pod…" aria-label="Recherche globale"/></label>
       <span class="ctx" id="authPill" title="État de connexion au cluster actif"></span>
+      <span class="mode-badge demo" id="modeBadge" title="Mode actuel">Mode démo</span>
       <button class="btn ghost" id="refreshBtn" type="button">↻ Actualiser</button>
       <button class="btn" id="settingsBtn" type="button">⚙ Paramètres</button>
+      <button class="btn" id="gkeBtn" type="button">☁ Mes clusters GKE</button>
       <button class="btn primary" id="addClusterBtn" type="button">+ Ajouter un cluster</button>
     </header>
     <main class="content" id="content"></main>
@@ -386,6 +411,14 @@ pre.code .k{color:var(--violet)} pre.code .s{color:var(--stamp)} pre.code .n{col
     <div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><h3>Paramètres — connexion aux clusters</h3><p class="sub">Détection de l'état de connexion (contexte kubeconfig, validité du token, API server joignable via <span class="mono">kubectl cluster-info</span>) et reconnexion automatique selon le provider détecté. Dans cette démo web, l'exécution est simulée dans un terminal intégré et les commandes sont copiables pour un vrai terminal.</p></div><button class="icon-btn" id="settingsModalClose" type="button" aria-label="Fermer">✕</button></div>
     <div id="settingsBody"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn" id="checkAllClusters">Vérifier tous les clusters</button><button type="button" class="btn primary" id="settingsModalDone" style="margin-left:auto">Terminé</button></div>
+  </div>
+</div>
+
+<div class="modal-scrim" id="gkeModalScrim" role="dialog" aria-modal="true" aria-label="Connecter mes clusters GKE réels">
+  <div class="modal" style="width:min(820px,100vw)">
+    <div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><h3>Mes clusters GCP / GKE — mode réel sur ma machine</h3><p class="sub">Un navigateur seul ne peut ni lancer <span class="mono">gcloud</span>, ni lire votre <span class="mono">~/.kube/config</span>, ni joindre l'API GKE sans blocage CORS / Private Network. La solution : un petit pont local (1 fichier Python, bibliothèque standard uniquement) qui tourne sur votre machine, utilise <b>votre</b> kubeconfig déjà authentifié par <span class="mono">gcloud</span>, et expose les données à cette page en <span class="mono">127.0.0.1</span> uniquement. Aucun token ne transite par un serveur tiers.</p></div><button class="icon-btn" id="gkeModalClose" type="button" aria-label="Fermer">✕</button></div>
+    <div id="gkeBody"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn" id="gkeDownloadBridge">⬇ Télécharger le pont local (.py)</button><button type="button" class="btn" id="gkeDownloadPage">⬇ Télécharger cette page (usage local)</button><button type="button" class="btn primary" id="gkeModalDone" style="margin-left:auto">Terminé</button></div>
   </div>
 </div>
 
@@ -726,6 +759,7 @@ function workloadImageFor(cluster,owner){
  return w?w.image:null;
 }
 function buildPodContainers(pod){
+ if(pod.realContainers) return pod.realContainers;
  var cluster=state.cluster;
  var cleanOwner=String(pod.owner||'').replace('CronJob/','');
  var profile=POD_CONTAINER_PROFILES[cleanOwner]||POD_CONTAINER_PROFILES[pod.owner];
@@ -794,7 +828,6 @@ function renderChrome(){
     return '<button type="button" class="cluster-btn'+(c.id===state.cluster.id?' active':'')+'" data-cluster="'+c.id+'">'+providerIconHTML(c)+'<span style="min-width:0;flex:1"><b>'+esc(clusterDisplayName(c))+(isRenamed(c)?' <span class="badge-renamed">renommé</span>':'')+'</b><span>'+esc(p.label)+' · '+esc(c.provider)+'</span>'+(isRenamed(c)?'<span style="font-size:10.5px">orig. : '+esc(c.name)+'</span>':'')+'<span>'+authPillHTMLFor(c)+'</span></span><span class="dot '+c.status+'" title="'+esc(c.statusLabel)+'"></span><span class="ver">'+esc(c.version)+'</span></button>'
   }).join('');
   if(!vis.length) html='<div class="empty" style="padding:16px 8px">Tous les clusters sont masqués.<br><button type="button" class="btn small" id="unhideAllSide" style="margin-top:8px">Tout afficher</button></div>';
-  html+='<div style="padding:6px 2px 0"><button type="button" class="btn small ghost" data-manage-clusters style="width:100%;justify-content:center">⚙ Gérer — renommer · ordre · masquer</button></div>';
   $('clusterList').innerHTML=html; $('mobileClusters').innerHTML=(vis.map(function(c){ var p=providerOf(c); return '<button type="button" class="cluster-btn'+(c.id===state.cluster.id?' active':'')+'" data-cluster="'+c.id+'">'+providerIconHTML(c)+'<span><b>'+esc(clusterDisplayName(c))+'</b><span>'+esc(p.short)+' · '+esc(c.provider)+'</span></span><span class="ver">'+esc(c.version)+'</span></button>'}).join('')||'<span style="font-size:12px;color:var(--muted);padding:6px">Aucun cluster visible</span>')+'<button type="button" class="btn small ghost" data-manage-clusters style="flex:none">⚙ Gérer</button>';
   document.querySelectorAll('[data-cluster]').forEach(function(b){b.addEventListener('click',function(){selectCluster(b.getAttribute('data-cluster'))})});
   document.querySelectorAll('[data-manage-clusters]').forEach(function(b){b.addEventListener('click',openClusterManager)});
@@ -807,7 +840,7 @@ function renderChrome(){
   $('ctxLabel').innerHTML='contexte : '+providerIconHTML(state.cluster)+' <b>'+esc(clusterDisplayName(state.cluster))+'</b> · '+esc(providerOf(state.cluster).label)+' · '+esc(state.cluster.version)+(isRenamed(state.cluster)?' · orig. '+esc(state.cluster.name):'');
   var ap=$('authPill'); if(ap){ ap.innerHTML='🔐 '+authPillHTMLFor(state.cluster)+' · auto-connexion '+(settings.autoConnect?'<b style="color:var(--stamp)">activée</b>':'<b style="color:var(--amber)">désactivée</b>'); ap.style.cursor='pointer'; ap.onclick=openSettings; }
   var c=state.cluster;
-  $('sideFoot').innerHTML='<div class="row"><span>Connexion</span><b>'+authPillHTMLFor(c)+'</b></div><div class="row"><span>Auto-connexion</span><b style="color:'+(settings.autoConnect?'var(--stamp)':'var(--amber)')+'">'+(settings.autoConnect?'Activée':'Désactivée (défaut)')+'</b></div><div class="row"><span>CPU cluster</span><b>'+c.cpu+' %</b></div><div class="meter"><i style="width:'+c.cpu+'%"></i></div><div class="row"><span>Mémoire</span><b>'+c.mem+' %</b></div><div class="meter"><i style="width:'+c.mem+'%"></i></div><div class="row"><span>Nœuds Ready</span><b>'+c.nodes+' / '+c.nodes+'</b></div><div class="row"><span>Mode</span><b style="color:var(--amber)">Démo · API simulée</b></div><button type="button" class="btn small ghost" id="sideSettingsBtn" style="width:100%;justify-content:center;margin-top:8px">⚙ Paramètres de connexion</button>';
+  $('sideFoot').innerHTML='<div class="row"><span>Connexion</span><b>'+authPillHTMLFor(c)+'</b></div><div class="row"><span>Auto-connexion</span><b style="color:'+(settings.autoConnect?'var(--stamp)':'var(--amber)')+'">'+(settings.autoConnect?'Activée':'Désactivée (défaut)')+'</b></div><div class="row"><span>CPU cluster</span><b>'+c.cpu+' %</b></div><div class="meter"><i style="width:'+c.cpu+'%"></i></div><div class="row"><span>Mémoire</span><b>'+c.mem+' %</b></div><div class="meter"><i style="width:'+c.mem+'%"></i></div><div class="row"><span>Nœuds Ready</span><b>'+c.nodes+' / '+c.nodes+'</b></div><div class="row"><span>Mode</span><b style="color:'+((typeof gke!=='undefined'&&gke.status==='ok')?'var(--stamp)':'var(--amber)')+'">'+((typeof gke!=='undefined'&&gke.status==='ok')?'Réel · pont local GKE':'Démo · API simulée')+'</b></div><button type="button" class="btn small ghost" id="sideSettingsBtn" style="width:100%;justify-content:center;margin-top:8px">⚙ Paramètres de connexion</button>';
   var ssb=$('sideSettingsBtn'); if(ssb)ssb.addEventListener('click',openSettings);
   var titles={overview:"Vue d'ensemble",workloads:'Workloads',pods:'Pods',services:'Services & réseau',nodes:'Nœuds',events:'Événements'};
   $('viewTitle').textContent=titles[state.view];
@@ -947,7 +980,7 @@ function render(){
   else if(state.view==='services'){ html+=servicesPanel(); }
   else if(state.view==='nodes'){ html+=nodesPanel(); }
   else if(state.view==='events'){ html+=eventsPanel(true); }
-  html+='<p class="foot-note">Données de démonstration réalistes — aucun cluster réel n\'est connecté dans cette démo web : la détection et la reconnexion sont simulées dans le terminal intégré, les commandes affichées sont celles à lancer dans un vrai terminal. Provider détecté automatiquement (GCP / AWS / Azure / OVH / Scaleway / local) et affiché en texte. Connexion automatique désactivée par défaut (Paramètres). Renommage, ordre, visibilité et réglages sont locaux à l\'app et se réinitialisent au rechargement.</p>';
+  html+='<p class="foot-note">'+(state.cluster.real?'Cluster réel lu via le pont local (kubectl / kubeconfig de votre machine) — actualisez pour relire l\'API. Les graphiques restent indicatifs (série calculée localement) tant que metrics-server n\'est pas branché.':'Données de démonstration par défaut. Pour vos clusters GKE réels : bouton « Mes clusters GKE » — pont local à lancer sur votre machine, aucun token ne transite par un serveur tiers. Renommage, ordre, visibilité et réglages sont locaux à l\'app et se réinitialisent au rechargement.')+'</p>';
   el.innerHTML=html;
   bindAuthBanner(el);
   bindChips(el);
@@ -1272,14 +1305,239 @@ function renderEventsTab(name){
   $('drawerBody').innerHTML= evs.length? evs.map(function(e){return '<div class="ev '+e.type+'" style="border:1px solid var(--line);border-radius:10px;margin-bottom:8px"><div class="ic">'+(e.type==='err'?'✕':e.type==='warn'?'!':'✓')+'</div><div style="min-width:0"><b>'+esc(e.reason)+'</b> <span class="mono">×'+e.count+'</span><p>'+esc(e.msg)+'</p></div><div class="meta"><div class="age hide-m">'+esc(e.age)+'</div></div></div>'}).join('') : '<div class="empty">Aucun événement récent pour cette ressource. Les événements Kubernetes sont conservés environ 1 heure par défaut.</div>';
 }
 
+/* ============ Mode réel GCP / GKE — pont local sur la machine de l'utilisateur ============ */
+var gke={project:'',cluster:'',location:'europe-west9',locType:'region',bridgeUrl:'http://127.0.0.1:8765',token:'',status:'unknown',error:'',contexts:[],currentContext:''};
+function gkeLocFlag(){return (gke.locType==='zone'?'--zone ':'--region ')+(gke.location||'<region>')}
+function gkeProj(){return gke.project||'<votre-projet-gcp>'}
+function gkeClu(){return gke.cluster||'<nom-du-cluster>'}
+function gkeCmdAuth(){return 'gcloud auth login\ngcloud config set project '+gkeProj()}
+function gkeCmdCreds(){return 'gcloud container clusters get-credentials '+gkeClu()+' '+gkeLocFlag()+' --project '+gkeProj()}
+function gkeCmdVerify(){return 'kubectl cluster-info\nkubectl get nodes\nexport USE_GKE_GCLOUD_AUTH_PLUGIN=True'}
+function openGke(){ renderGke(); $('gkeModalScrim').classList.add('open'); }
+function closeGke(){ $('gkeModalScrim').classList.remove('open'); }
+function updateModeBadge(){ var b=$('modeBadge'); if(!b)return; if(gke.status==='ok'){b.textContent='Mode réel · pont local connecté';b.className='mode-badge real';} else if(gke.status==='error'){b.textContent='Mode démo · pont local injoignable';b.className='mode-badge error';} else {b.textContent='Mode démo';b.className='mode-badge demo';} }
+function downloadTextFile(name,text,type){ var blob=new Blob([text],{type:type||'text/plain'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(function(){URL.revokeObjectURL(a.href)},2000); }
+function bridgeScriptText(){
+return `#!/usr/bin/env python3
+# ClusterManager - pont local GKE (bibliotheque standard uniquement)
+# Utilise VOTRE kubeconfig (authentifie par gcloud) via kubectl. Ecoute sur 127.0.0.1 uniquement.
+import json, subprocess, secrets
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlparse, parse_qs
+
+PORT = 8765
+# Securite : jeton de session aleatoire (affiche au demarrage, a coller dans ClusterManager)
+# et CORS restreint a la page locale exacte. Aucun acces sans jeton, depuis aucun autre site.
+TOKEN = secrets.token_urlsafe(32)
+ALLOWED_ORIGINS = {"http://localhost:8000", "http://127.0.0.1:8000"}
+ALLOWED_HOSTS = {"127.0.0.1:8765", "localhost:8765"}
+
+def run(args):
+    p = subprocess.run(args, capture_output=True, text=True, timeout=60)
+    if p.returncode != 0:
+        raise RuntimeError(p.stderr.strip() or "commande en echec")
+    return p.stdout
+
+def kubectl_json(args, context):
+    cmd = ["kubectl"] + (["--context", context] if context else []) + args + ["-o", "json"]
+    return json.loads(run(cmd))
+
+class H(BaseHTTPRequestHandler):
+    def origin_ok(self):
+        o = self.headers.get("Origin")
+        return o is None or o in ALLOWED_ORIGINS
+    def host_ok(self):
+        return self.headers.get("Host") in ALLOWED_HOSTS
+    def token_ok(self):
+        return secrets.compare_digest(self.headers.get("X-Bridge-Token") or "", TOKEN)
+    def cors(self):
+        o = self.headers.get("Origin")
+        if o in ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Bridge-Token")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+    def send_json(self, obj, code=200):
+        body = json.dumps(obj).encode()
+        self.send_response(code); self.cors()
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body))); self.end_headers()
+        self.wfile.write(body)
+    def guard(self):
+        if not self.host_ok():
+            self.send_json({"error": "host refuse"}, 403); return False
+        if not self.origin_ok():
+            self.send_json({"error": "origine refusee"}, 403); return False
+        if not self.token_ok():
+            self.send_json({"error": "jeton manquant ou invalide"}, 401); return False
+        return True
+    def do_OPTIONS(self):
+        if not self.host_ok() or not self.origin_ok():
+            self.send_response(403); self.end_headers(); return
+        self.send_response(204); self.cors(); self.end_headers()
+    def do_GET(self):
+        if not self.guard(): return
+        u = urlparse(self.path); q = parse_qs(u.query); ctx = (q.get("context") or [""])[0]
+        try:
+            if u.path == "/health":
+                self.send_json({"ok": True, "kubectl": run(["kubectl", "version", "--client"]).strip().splitlines()[0]})
+            elif u.path == "/contexts":
+                names = [l for l in run(["kubectl", "config", "get-contexts", "-o", "name"]).splitlines() if l.strip()]
+                cur = run(["kubectl", "config", "current-context"]).strip()
+                self.send_json({"contexts": names, "current": cur})
+            elif u.path == "/resources":
+                out = {}
+                for key, args in [("pods", ["get", "pods", "-A"]), ("deployments", ["get", "deployments", "-A"]), ("statefulsets", ["get", "statefulsets", "-A"]), ("daemonsets", ["get", "daemonsets", "-A"]), ("services", ["get", "services", "-A"]), ("nodes", ["get", "nodes"]), ("events", ["get", "events", "-A"]), ("namespaces", ["get", "namespaces"])]:
+                    try: out[key] = kubectl_json(args, ctx)
+                    except Exception as e: out[key] = {"items": [], "error": str(e)}
+                self.send_json(out)
+            elif u.path == "/logs":
+                ns = (q.get("namespace") or ["default"])[0]; pod = (q.get("pod") or [""])[0]
+                txt = run(["kubectl"] + (["--context", ctx] if ctx else []) + ["logs", pod, "-n", ns, "--tail", "200"])
+                self.send_json({"logs": txt})
+            else:
+                self.send_json({"error": "not found"}, 404)
+        except Exception as e:
+            self.send_json({"ok": False, "error": str(e)}, 500)
+    def do_POST(self):
+        if not self.guard(): return
+        u = urlparse(self.path)
+        try:
+            data = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+            ctx = data.get("context", "")
+            if u.path == "/scale":
+                kind = data["kind"].lower(); name = data["name"]; ns = data.get("namespace", "default"); rep = str(data["replicas"])
+                run(["kubectl"] + (["--context", ctx] if ctx else []) + ["scale", kind + "/" + name, "-n", ns, "--replicas", rep])
+                self.send_json({"ok": True})
+            else:
+                self.send_json({"error": "not found"}, 404)
+        except Exception as e:
+            self.send_json({"ok": False, "error": str(e)}, 500)
+    def log_message(self, *a): pass
+
+print("ClusterManager bridge: http://127.0.0.1:%d  (Ctrl+C pour arreter)" % PORT)
+print("Jeton de session (a coller dans ClusterManager > Mes clusters GKE) : " + TOKEN)
+print("Origines autorisees : " + ", ".join(sorted(ALLOWED_ORIGINS)) + "  (servez la page via http://localhost:8000)")
+HTTPServer(("127.0.0.1", PORT), H).serve_forever()
+`;
+}
+function renderGke(){
+ var el=$('gkeBody'); if(!el)return;
+ var statusHTML='';
+ if(gke.status==='ok') statusHTML='<div class="bridge-status ok"><span>✓</span><div><b>Pont local connecté</b> — '+esc(gke.bridgeUrl)+' · contexte courant : <span class="mono">'+esc(gke.currentContext||'—')+'</span><br><span style="color:var(--muted);font-size:12.5px">'+gke.contexts.length+' contexte(s) kubeconfig détecté(s). Les contextes <span class="mono">gke_*</span> ont été ajoutés à la liste des clusters, sélectionnez-en un pour voir ses vraies ressources.</span></div></div>';
+ else if(gke.status==='error') statusHTML='<div class="bridge-status err"><span>✕</span><div><b>Pont local injoignable</b> — '+esc(gke.error||'')+'<br><span style="color:var(--muted);font-size:12.5px">Vérifiez que le pont tourne dans un terminal (étape 4), que l\'URL est la bonne, et ouvrez de préférence cette page en local (étape 5) : une page hébergée en HTTPS peut être bloquée par le navigateur vers 127.0.0.1 (Private Network Access).</span></div></div>';
+ else if(gke.status==='checking') statusHTML='<div class="bridge-status"><span>…</span><div><b>Test du pont local en cours</b> — '+esc(gke.bridgeUrl)+'/health</div></div>';
+ else statusHTML='<div class="bridge-status"><span>○</span><div><b>Pont local non testé</b> — suivez les étapes 1 à 4, puis cliquez « Tester la connexion » à l\'étape 5.</div></div>';
+ el.innerHTML=
+ '<div class="gke-note"><b>Utilisation recommandée, 100 % locale :</b> téléchargez cette page (bouton ci-dessous), lancez le pont, puis servez le dossier en local (<span class="mono">python3 -m http.server 8000</span>) et ouvrez <span class="mono">http://localhost:8000/index.html</span>. Ainsi la page et le pont sont tous les deux sur votre machine.</div>'
+ +statusHTML
+ +'<div class="gke-form">'
+ +'<label>Projet GCP<input id="gkeProject" type="text" placeholder="ex. mon-projet-123" value="'+esc(gke.project).replace(/"/g,'&quot;')+'"/></label>'
+ +'<label>Nom du cluster GKE<input id="gkeCluster" type="text" placeholder="ex. cluster-prod" value="'+esc(gke.cluster).replace(/"/g,'&quot;')+'"/></label>'
+ +'<label>Région ou zone<input id="gkeLocation" type="text" placeholder="ex. europe-west9" value="'+esc(gke.location).replace(/"/g,'&quot;')+'"/></label>'
+ +'<label>Type d\'emplacement<select id="gkeLocType"><option value="region"'+(gke.locType==='region'?' selected':'')+'>Région (--region)</option><option value="zone"'+(gke.locType==='zone'?' selected':'')+'>Zone (--zone)</option></select></label>'
+ +'<label style="grid-column:1/-1">URL du pont local<input id="gkeBridgeUrl" type="text" value="'+esc(gke.bridgeUrl).replace(/"/g,'&quot;')+'"/></label>'
+ +'<label style="grid-column:1/-1">Jeton de session du pont (affiché dans le terminal au démarrage du pont — requis, le pont refuse tout accès sans lui et depuis toute autre origine)<input id="gkeToken" type="password" autocomplete="off" placeholder="Collez le jeton affiché par cluster-manager-bridge.py" value="'+esc(gke.token).replace(/"/g,'&quot;')+'"/></label>'
+ +'</div>'
+ +'<div class="gke-steps">'
+ +'<div class="gke-step"><h4><span class="n">1</span> Prérequis</h4><p>Google Cloud CLI, kubectl et le plugin d\'authentification GKE (indispensable pour les clusters récents). Vérifiez, installez si besoin :</p><pre class="gke-cmd" id="cmdPre"><span class="prompt">$ </span>gcloud --version\n<span class="prompt">$ </span>kubectl version --client\n<span class="prompt">$ </span>gcloud components install gke-gcloud-auth-plugin kubectl</pre><button type="button" class="btn small" data-gke-copy="cmdPre">Copier</button></div>'
+ +'<div class="gke-step"><h4><span class="n">2</span> Authentification &amp; projet</h4><p>Connexion navigateur à votre compte Google, puis sélection du projet qui héberge vos clusters :</p><pre class="gke-cmd" id="cmdAuth"></pre><button type="button" class="btn small" data-gke-copy="cmdAuth">Copier</button></div>'
+ +'<div class="gke-step"><h4><span class="n">3</span> Récupérer les credentials du cluster</h4><p>Écrit le contexte <span class="mono">gke_…</span> dans votre <span class="mono">~/.kube/config</span> — c\'est ce contexte que le pont utilisera :</p><pre class="gke-cmd" id="cmdCreds"></pre><button type="button" class="btn small" data-gke-copy="cmdCreds">Copier</button> <button type="button" class="btn small ghost" id="gkeListClusters">Lister mes clusters : gcloud container clusters list</button><span class="mono" id="gkeListOut" style="display:block;margin-top:6px;font-size:11.5px;color:var(--muted)"></span></div>'
+ +'<div class="gke-step"><h4><span class="n">4</span> Lancer le pont local</h4><p>Téléchargez le pont (bouton ci-dessous), puis dans un terminal, en gardant la fenêtre ouverte :</p><pre class="gke-cmd"><span class="prompt">$ </span>python3 cluster-manager-bridge.py</pre><p>Au démarrage, le pont affiche un <b>jeton de session aléatoire</b> : collez-le dans le champ « Jeton » ci-dessus. Le pont n\'accepte que ce jeton et que l\'origine <span class="mono">http://localhost:8000</span> (servez la page téléchargée via <span class="mono">python3 -m http.server 8000</span>) — tout autre site ou processus est refusé. Vérification directe possible : <span class="mono">kubectl cluster-info &amp;&amp; kubectl get nodes</span></p></div>'
+ +'<div class="gke-step"><h4><span class="n">5</span> Connecter cette page au pont</h4><p>Après avoir collé le jeton de l\'étape 4 : le test lit <span class="mono">/health</span> (jeton envoyé en en-tête <span class="mono">X-Bridge-Token</span>) puis vos contextes kubeconfig, ajoute les contextes GKE à la liste des clusters et charge pods, workloads, services, nœuds et événements réels du contexte courant. Une erreur 401 = jeton manquant ou périmé (relancez le pont), 403 = page non servie depuis <span class="mono">http://localhost:8000</span>.</p><button type="button" class="btn primary" id="gkeCheck">Tester la connexion au pont</button> <button type="button" class="btn" id="gkeReloadReal" '+(state.cluster.real?'':'disabled')+'>↻ Recharger les ressources du cluster réel actif</button><div class="ctx-list" id="gkeContexts">'+(gke.contexts.length? gke.contexts.map(function(n){return '<div class="ctx-row'+(n===gke.currentContext?' current':'')+'"><span>'+esc(n)+'</span>'+(n===gke.currentContext?'<span class="badge-renamed">courant</span>':'')+(n.indexOf('gke_')===0?'<span class="badge-renamed">GKE</span>':'')+'</div>'}).join(''):'')+'</div></div>'
+ +'</div>';
+ function paintCmds(){ var a=$('cmdAuth'); if(a)a.innerHTML='<span class="prompt">$ </span>'+esc(gkeCmdAuth()).replace(/\n/g,'<br><span class="prompt">$ </span>'); var c=$('cmdCreds'); if(c)c.innerHTML='<span class="prompt">$ </span>'+esc(gkeCmdCreds()); var v=$('cmdVerify'); if(v)v.textContent=gkeCmdVerify(); }
+ paintCmds();
+ function upd(){ gke.project=$('gkeProject').value.trim(); gke.cluster=$('gkeCluster').value.trim(); gke.location=$('gkeLocation').value.trim()||'europe-west9'; gke.locType=$('gkeLocType').value; gke.bridgeUrl=($('gkeBridgeUrl').value.trim()||'http://127.0.0.1:8765').replace(/\/$/,''); var tk=$('gkeToken'); if(tk)gke.token=tk.value.trim(); paintCmds(); }
+ ['gkeProject','gkeCluster','gkeLocation','gkeLocType','gkeBridgeUrl','gkeToken'].forEach(function(id){ var n=$(id); if(n)n.addEventListener('change',upd); if(n)n.addEventListener('input',upd); });
+ el.querySelectorAll('[data-gke-copy]').forEach(function(b){b.addEventListener('click',function(){ var t=$(b.getAttribute('data-gke-copy')); if(t&&navigator.clipboard)navigator.clipboard.writeText(t.textContent.replace(/^\$ /gm,'')).then(function(){toast('Commandes copiées')}); })});
+ var lc=$('gkeListClusters'); if(lc)lc.addEventListener('click',function(){ var o=$('gkeListOut'); if(o)o.textContent='À lancer dans votre terminal :  gcloud container clusters list --project '+gkeProj(); if(navigator.clipboard)navigator.clipboard.writeText('gcloud container clusters list --project '+gkeProj()); toast('Commande « clusters list » copiée'); });
+ var chk=$('gkeCheck'); if(chk)chk.addEventListener('click',function(){ upd(); checkBridge(); });
+ var rl=$('gkeReloadReal'); if(rl)rl.addEventListener('click',function(){ if(state.cluster.real)fetchRealResources(state.cluster); });
+ updateModeBadge();
+}
+function fetchTimeout(url,opts){ var ctrl=new AbortController(); var t=setTimeout(function(){ctrl.abort()},4500); opts=opts||{}; opts.signal=ctrl.signal; var h={}; if(opts.headers)Object.keys(opts.headers).forEach(function(k){h[k]=opts.headers[k]}); if(gke.token)h['X-Bridge-Token']=gke.token; opts.headers=h; return fetch(url,opts).then(function(r){clearTimeout(t);return r;},function(e){clearTimeout(t);throw e;}); }
+function checkBridge(){
+ gke.status='checking'; gke.error=''; renderGke();
+ fetchTimeout(gke.bridgeUrl+'/health').then(function(r){ if(!r.ok)throw new Error('HTTP '+r.status); return r.json(); }).then(function(){
+   return fetchTimeout(gke.bridgeUrl+'/contexts').then(function(r){return r.json()});
+ }).then(function(ctx){
+   gke.contexts=ctx.contexts||[]; gke.currentContext=ctx.current||'';
+   var added=importGkeContexts();
+   gke.status='ok'; renderGke(); render();
+   toast('Pont local connecté — '+added+' contexte(s) GKE ajouté(s)');
+   var cur=CLUSTERS.find(function(c){return c.context===gke.currentContext});
+   if(cur){ state.cluster=cur; fetchRealResources(cur); } else if(added){ var first=CLUSTERS.find(function(c){return c.real}); if(first){state.cluster=first; fetchRealResources(first);} }
+ }).catch(function(e){ gke.status='error'; gke.error=(e&&e.name==='AbortError')?'délai dépassé (4,5 s)':String(e&&e.message||e); renderGke(); updateModeBadge(); });
+}
+function importGkeContexts(){
+ var added=0;
+ gke.contexts.forEach(function(name){
+   if(name.indexOf('gke_')!==0) return;
+   if(CLUSTERS.some(function(c){return c.context===name})) return;
+   var short=name.split('_').slice(3).join('_')||name;
+   CLUSTERS.push({id:'real-'+hashStr(name),name:short,originalName:name,displayName:short,provider:'Google Cloud · GKE',providerKey:'gcp',version:'—',status:'ok',statusLabel:'Connecté (pont local)',nodes:0,cpu:0,mem:0,namespaces:['default'],workloads:[],pods:[],services:[],nodesList:[],events:[],real:true,context:name,hidden:false,auth:{status:'connected',real:'connected',account:'kubeconfig local · '+name,expires:'session gérée par gcloud',reason:'',lastChecked:'via pont local',flowStep:-1,flowLog:[]}});
+   added++;
+ });
+ return added;
+}
+function ageFromTs(ts){ if(!ts)return '—'; var s=(Date.now()-new Date(ts).getTime())/1000; if(s<3600)return Math.max(1,Math.round(s/60))+' min'; if(s<86400)return Math.round(s/3600)+' h'; return Math.round(s/86400)+' j'; }
+function reqOf(cont){ var r=(cont.resources&&cont.resources.requests)||{}; return {cpu:r.cpu||'—',mem:r.memory||'—'}; }
+function mapContainer(c,st,isInit){ var img=parseImage(c.image||''); var rq=reqOf(c); return {name:c.name,image:img.full,repo:img.repo,tag:img.tag,version:img.tag,ready:st?!!st.ready:!isInit,state:st?(st.state&&st.state.running?'Running':st.state&&st.state.terminated?('Terminé · exit '+((st.state.terminated&&st.state.terminated.exitCode)||0)):st.state&&st.state.waiting?((st.state.waiting&&st.state.waiting.reason)||'Waiting'):'—'):(isInit?'—':'Running'),restarts:st?(st.restartCount||0):0,cpu:rq.cpu,mem:rq.mem,isInit:!!isInit}; }
+function fetchRealResources(cluster){
+ toast('Lecture des ressources réelles de « '+clusterDisplayName(cluster)+' » via le pont…');
+ fetchTimeout(cluster.bridgeUrl||gke.bridgeUrl+'/resources?context='+encodeURIComponent(cluster.context)).then(function(r){ if(!r.ok)throw new Error('HTTP '+r.status); return r.json(); }).then(function(res){
+   var podItems=(res.pods&&res.pods.items)||[];
+   cluster.pods=podItems.map(function(p){
+     var md=p.metadata||{}, sp=p.spec||{}, st=p.status||{};
+     var cs=(st.containerStatuses||[]), ics=(st.initContainerStatuses||[]);
+     var real={containers:(sp.containers||[]).map(function(c){return mapContainer(c,cs.find(function(x){return x.name===c.name}),false)}),initContainers:(sp.initContainers||[]).map(function(c){return mapContainer(c,ics.find(function(x){return x.name===c.name}),true)})};
+     var owner=(md.ownerReferences&&md.ownerReferences[0])||{};
+     var waiting=(cs[0]&&cs[0].state&&cs[0].state.waiting&&cs[0].state.waiting.reason)||'';
+     var label=waiting||st.phase||'—';
+     return {name:md.name,ns:md.namespace,node:sp.nodeName||'—',status:label==='Running'?'ok':(label==='Succeeded'?'warn':'err'),statusLabel:label,restarts:cs.reduce(function(a,x){return a+(x.restartCount||0)},0),age:ageFromTs(md.creationTimestamp),ip:st.podIP||'—',owner:owner.name?((owner.kind==='CronJob'?'CronJob/':'')+owner.name):'—',realContainers:real};
+   });
+   function mapWl(items,kind){ return (items||[]).map(function(it){ var md=it.metadata||{}, sp=it.spec||{}, st=it.status||{}; var tpl=(sp.template&&sp.template.spec&&sp.template.spec.containers)||[]; var c0=tpl[0]||{}; var rq=reqOf(c0); var desired=kind==='DaemonSet'?(st.desiredNumberScheduled||0):(sp.replicas==null?1:sp.replicas); var ready=st.readyReplicas||(kind==='DaemonSet'?(st.numberReady||0):0); var ports=(c0.ports||[]).map(function(x){return x.containerPort+'/TCP'}).join(', ')||'—'; var labels=(sp.template&&sp.template.metadata&&sp.template.metadata.labels)||md.labels||{}; return {kind:kind,name:md.name,ns:md.namespace,ready:ready,desired:desired,age:ageFromTs(md.creationTimestamp),image:c0.image||'—',status:ready>=desired?'ok':'warn',cpu:rq.cpu,mem:rq.mem,labels:labels,ports:ports}; }); }
+   cluster.workloads=mapWl(res.deployments&&res.deployments.items,'Deployment').concat(mapWl(res.statefulsets&&res.statefulsets.items,'StatefulSet')).concat(mapWl(res.daemonsets&&res.daemonsets.items,'DaemonSet'));
+   cluster.services=((res.services&&res.services.items)||[]).map(function(sv){ var md=sv.metadata||{}, sp=sv.spec||{}; return {name:md.name,ns:md.namespace,type:sp.type||'ClusterIP',clusterIP:sp.clusterIP||'—',ports:(sp.ports||[]).map(function(x){return x.port+(x.nodePort?':'+x.nodePort:'')+'/'+(x.protocol||'TCP')}).join(', ')||'—',age:ageFromTs(md.creationTimestamp),selector:sp.selector?Object.keys(sp.selector).map(function(k){return k+'='+sp.selector[k]}).join(','):'—',external:(sv.status&&sv.status.loadBalancer&&sv.status.loadBalancer.ingress&&sv.status.loadBalancer.ingress[0]&&(sv.status.loadBalancer.ingress[0].ip||sv.status.loadBalancer.ingress[0].hostname))||''}; });
+   cluster.nodesList=((res.nodes&&res.nodes.items)||[]).map(function(n){ var md=n.metadata||{}, st=n.status||{}; var ready=(st.conditions||[]).find(function(x){return x.type==='Ready'}); var cnt=podItems.filter(function(p){return p.spec&&p.spec.nodeName===md.name}).length; return {name:md.name,role:((md.labels||{})['kubernetes.io/role']||'worker'),status:ready&&ready.status==='True'?'Ready':'NotReady',cpu:0,mem:0,pods:cnt,version:(st.nodeInfo&&st.nodeInfo.kubeletVersion)||'—',age:ageFromTs(md.creationTimestamp)}; });
+   cluster.nodes=cluster.nodesList.length;
+   if(cluster.nodesList[0])cluster.version=cluster.nodesList[0].version;
+   cluster.events=((res.events&&res.events.items)||[]).slice(-40).reverse().map(function(e){ var reg=e.regarding||e.involvedObject||{}; return {type:(e.type||'Normal').toLowerCase()==='warning'?'warn':'normal',reason:e.reason||'—',obj:(reg.kind||'')+'/'+(reg.name||''),msg:e.note||e.message||'',count:e.series?(e.series.count||1):(e.count||1),age:ageFromTs(e.eventTime||e.lastTimestamp||e.firstTimestamp||(e.metadata||{}).creationTimestamp),ns:reg.namespace||'—'}; });
+   var nss=((res.namespaces&&res.namespaces.items)||[]).map(function(x){return x.metadata.name});
+   if(!nss.length){ var seen={}; cluster.pods.concat(cluster.workloads).forEach(function(x){seen[x.ns]=1}); nss=Object.keys(seen); }
+   cluster.namespaces=nss;
+   cluster.auth.lastChecked='via pont local à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+   state.ns='all'; render(); toast('Ressources réelles chargées : '+cluster.pods.length+' pods, '+cluster.workloads.length+' workloads, '+cluster.nodesList.length+' nœuds');
+ }).catch(function(e){ toast('Échec de lecture via le pont : '+String(e&&e.message||e)); });
+}
+var _origApplyScale=applyScale;
+applyScale=function(w,newDesired){
+ if(state.cluster&&state.cluster.real){
+   newDesired=Math.max(0,Math.min(50,newDesired));
+   fetchTimeout(gke.bridgeUrl+'/scale',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({context:state.cluster.context,kind:w.kind,name:w.name,namespace:w.ns,replicas:newDesired})}).then(function(r){return r.json()}).then(function(j){ if(j&&j.ok){ toast('Scale réel : '+w.name+' → '+newDesired+' (kubectl scale via pont)'); setTimeout(function(){fetchRealResources(state.cluster)},1200); } else toast('Scale refusé par le pont : '+((j&&j.error)||'erreur')); }).catch(function(e){ toast('Scale via pont impossible : '+String(e&&e.message||e)); });
+   return;
+ }
+ _origApplyScale(w,newDesired);
+};
+
 /* ============ Wiring ============ */
 document.querySelectorAll('#drawerTabs button').forEach(function(b){b.addEventListener('click',function(){drawerTab=b.getAttribute('data-tab'); stopFollow(); renderDrawer()})});
 $('drawerClose').addEventListener('click',closeDrawer);
 $('scrim').addEventListener('click',closeDrawer);
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer()});
 $('globalSearch').addEventListener('input',function(){state.query=this.value; if(state.view!=='workloads'&&state.view!=='overview'&&state.view!=='pods'&&state.view!=='events')state.view='overview'; render()});
-$('refreshBtn').addEventListener('click',function(){render();toast('Données actualisées depuis l\'API server')});
-$('addClusterBtn').addEventListener('click',function(){toast('Démo : ajoutez un contexte via ~/.kube/config pour connecter un vrai cluster')});
+$('refreshBtn').addEventListener('click',function(){ if(state.cluster.real){ fetchRealResources(state.cluster); } else { render(); toast('Données actualisées depuis l\'API server'); } });
+$('addClusterBtn').addEventListener('click',openGke);
+var _gkeBtn=$('gkeBtn'); if(_gkeBtn)_gkeBtn.addEventListener('click',openGke);
+var _gClose=$('gkeModalClose'), _gDone=$('gkeModalDone'), _gScrim=$('gkeModalScrim');
+if(_gClose)_gClose.addEventListener('click',closeGke);
+if(_gDone)_gDone.addEventListener('click',closeGke);
+if(_gScrim)_gScrim.addEventListener('click',function(e){if(e.target===_gScrim)closeGke()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeGke()});
+var _gDlB=$('gkeDownloadBridge'); if(_gDlB)_gDlB.addEventListener('click',function(){ downloadTextFile('cluster-manager-bridge.py',bridgeScriptText(),'text/x-python'); toast('Pont local téléchargé — lancez : python3 cluster-manager-bridge.py'); });
+var _gDlP=$('gkeDownloadPage'); if(_gDlP)_gDlP.addEventListener('click',function(){ downloadTextFile('index.html','<!doctype html>\n'+document.documentElement.outerHTML,'text/html'); toast('Page téléchargée — servez-la en local : python3 -m http.server 8000'); });
 var _cmClose=$('clusterModalClose'), _cmDone=$('clusterModalDone'), _cmScrim=$('clusterModalScrim');
 if(_cmClose)_cmClose.addEventListener('click',closeClusterManager);
 if(_cmDone)_cmDone.addEventListener('click',closeClusterManager);
@@ -1287,8 +1545,6 @@ if(_cmScrim)_cmScrim.addEventListener('click',function(e){if(e.target===_cmScrim
 var _showAll=$('showAllClusters'); if(_showAll)_showAll.addEventListener('click',function(){CLUSTERS.forEach(function(c){c.hidden=false});render();renderClusterManager();toast('Tous les clusters sont visibles')});
 var _reset=$('resetClusters'); if(_reset)_reset.addEventListener('click',function(){ CLUSTERS.forEach(function(c){c.displayName=c.originalName;c.hidden=false}); CLUSTERS.sort(function(a,b){return ORIGINAL_CLUSTER_ORDER.indexOf(a.id)-ORIGINAL_CLUSTER_ORDER.indexOf(b.id)}); render();renderClusterManager();toast('Noms et ordre réinitialisés')});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeClusterManager()});
-/* mobile shortcut to manage clusters: long hint in topbar via double-click on title */
-var _mt=document.querySelector('.mobile-clusters'); if(_mt){ var _manageMobile=document.createElement('button'); _manageMobile.type='button'; _manageMobile.className='btn small ghost'; _manageMobile.textContent='⚙ Gérer les clusters'; _manageMobile.style.cssText='flex:none;margin-left:4px'; _manageMobile.addEventListener('click',openClusterManager); _mt.appendChild(_manageMobile); }
 var _setBtn=$('settingsBtn'); if(_setBtn)_setBtn.addEventListener('click',openSettings);
 var _sClose=$('settingsModalClose'), _sDone=$('settingsModalDone'), _sScrim=$('settingsModalScrim');
 if(_sClose)_sClose.addEventListener('click',closeSettings);

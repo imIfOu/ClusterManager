@@ -16,6 +16,7 @@ An Kubernetes cluster manager, as a mobile and desktop web app.
 - Connection status detection, with an optional automatic provider login command (e.g. `gcloud auth login` for GCP) in Settings, disabled by default
 - CPU/RAM consumption charts (60 minutes) for clusters, workloads, pods with per-container detail, and nodes
 - Mobile-friendly pod cards in the Overview / Pods section
+- Real GCP/GKE mode: "My GKE clusters" wizard (gcloud auth login, project, get-credentials, local bridge, connect) with a downloadable local Python bridge that uses your kubeconfig via kubectl to read real resources and scale workloads. Without the bridge running, the app stays in demo mode.
 
 ## Usage
 
