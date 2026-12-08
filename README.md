@@ -12,7 +12,7 @@ An Kubernetes cluster manager, as a mobile and desktop web app.
 - Pod logs with live follow, search and download
 - Filterable events
 - Pod detail: all containers and init containers, with each container's image and version highlighted
-- Cluster management: provider icon detected next to the cluster name (GCP, AWS, Azure, OVHcloud, Scaleway, and more), rename a cluster in the app only, hide/show clusters, reorder clusters
+- Cluster management: provider shown as text next to the cluster name (GCP, AWS, Azure, OVHcloud, Scaleway, and more), rename a cluster in the app only, hide/show clusters, reorder clusters
 - Connection status detection, with an optional automatic provider login command (e.g. `gcloud auth login` for GCP) in Settings, disabled by default
 - CPU/RAM consumption charts (60 minutes) for clusters, workloads, pods with per-container detail, and nodes
 - Mobile-friendly pod cards in the Overview / Pods section

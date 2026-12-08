@@ -180,19 +180,6 @@ pre.code .k{color:var(--violet)} pre.code .s{color:var(--stamp)} pre.code .n{col
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);opacity:0;pointer-events:none;background:#141a26;border:1px solid var(--stamp-dim);color:var(--text);border-radius:11px;padding:11px 17px;font-size:13.5px;z-index:80;transition:transform .3s cubic-bezier(.3,.9,.3,1);box-shadow:0 14px 40px rgba(0,0,0,.5);display:flex;gap:9px;align-items:center;max-width:calc(100vw - 32px)}
 .toast.show{transform:translate(-50%,0);opacity:1}
 .toast .ok{color:var(--stamp);font-family:var(--mono)}
-/* ---- provider icons ---- */
-.prov-icon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:8.5px;font-weight:800;letter-spacing:.03em;color:#fff;flex:none;line-height:1;text-align:center;border:1px solid rgba(255,255,255,.18);box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.prov-gcp{background:linear-gradient(135deg,#4285F4,#34A853 55%,#FBBC04);color:#fff}
-.prov-aws{background:#232F3E;color:#FF9900;border-color:rgba(255,153,0,.5);font-size:9px}
-.prov-azure{background:linear-gradient(135deg,#0078D4,#50E6FF);color:#fff}
-.prov-ovh{background:linear-gradient(135deg,#000E9C,#0050D7);color:#fff}
-.prov-scaleway{background:linear-gradient(135deg,#5100FF,#A701E5);color:#fff}
-.prov-digitalocean{background:#0080FF;color:#fff}
-.prov-oracle{background:#C74634;color:#fff}
-.prov-local{background:#1a2e12;color:var(--stamp);border-color:rgba(124,188,84,.45)}
-.prov-kubernetes{background:#326CE5;color:#fff}
-.prov-label{font-size:10px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.85}
-.cluster-btn .prov-icon{width:30px;height:30px}
 .cluster-actions{display:flex;gap:4px;margin-left:auto;align-items:center;flex:none}
 .mini-btn{width:30px;height:30px;min-height:30px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);display:grid;place-items:center;font-size:13px;padding:0}
 .mini-btn:hover{color:var(--text);border-color:var(--line2)}
@@ -341,7 +328,7 @@ pre.code .k{color:var(--violet)} pre.code .s{color:var(--stamp)} pre.code .n{col
       <div class="side-label">Clusters · kubeconfig</div>
       <div class="cluster-list" id="clusterList"></div>
       <div class="manage-bar"><button type="button" class="btn small ghost" id="manageClustersBtn">⚙ Gérer les clusters — ordre, nom, visibilité</button></div>
-      <p style="font-size:11px;color:var(--faint);margin:6px 2px 0;line-height:1.4">Icône = provider détecté (GCP, AWS, Azure, OVH, Scaleway…). Renommage et ordre sont locaux à l’app. Connexion auto désactivée par défaut — voir Paramètres.</p>
+      <p style="font-size:11px;color:var(--faint);margin:6px 2px 0;line-height:1.4">Provider détecté affiché en texte (GCP, AWS, Azure, OVH, Scaleway…). Renommage et ordre sont locaux à l’app. Connexion auto désactivée par défaut — voir Paramètres.</p>
     </div>
     <div>
       <div class="side-label">Navigation</div>
@@ -565,8 +552,7 @@ function detectProviderKey(c){
 }
 function providerOf(c){ var k=detectProviderKey(c); return PROVIDERS[k]||PROVIDERS.kubernetes; }
 function providerIconHTML(c,showLabel){
- var p=providerOf(c);
- return '<span class="prov-icon prov-'+p.cls+'" title="Provider détecté : '+p.label+' — source : '+esc(c.provider||'')+'">'+p.short+'</span>'+(showLabel?'<span class="prov-label">'+esc(p.label.split('·')[0].trim())+'</span>':'');
+ return '';
 }
 function clusterDisplayName(c){ return c.displayName||c.name; }
 function isRenamed(c){ return c.displayName && c.displayName!==c.name; }
@@ -855,7 +841,7 @@ function renderSettings(){
  var catalogue=Object.keys(PROVIDERS).map(function(k){
    var dummy={providerKey:k,originalName:'<cluster>',name:'<cluster>',provider:PROVIDERS[k].label};
    var steps=authStepsFor(dummy);
-   return '<div class="provider-cmd-row'+(k===activeKey?' active-prov':'')+'"><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><span class="prov-icon prov-'+PROVIDERS[k].cls+'">'+PROVIDERS[k].short+'</span><b style="font-size:13.5px">'+esc(PROVIDERS[k].label)+'</b>'+(k===activeKey?'<span class="badge-renamed">cluster actif</span>':'')+'<button type="button" class="btn small ghost" style="margin-left:auto" data-copy-prov="'+k+'">Copier</button></div><div class="auth-cmd" style="margin-top:8px"><span class="prompt">$ </span>'+esc(steps.map(function(s){return s.cmd}).join('\n')).replace(/\n/g,'<br><span class="prompt">$ </span>')+'</div></div>';
+   return '<div class="provider-cmd-row'+(k===activeKey?' active-prov':'')+'"><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><b style="font-size:13.5px">'+esc(PROVIDERS[k].label)+'</b>'+(k===activeKey?'<span class="badge-renamed">cluster actif</span>':'')+'<button type="button" class="btn small ghost" style="margin-left:auto" data-copy-prov="'+k+'">Copier</button></div><div class="auth-cmd" style="margin-top:8px"><span class="prompt">$ </span>'+esc(steps.map(function(s){return s.cmd}).join('\n')).replace(/\n/g,'<br><span class="prompt">$ </span>')+'</div></div>';
  }).join('');
  var perCluster=CLUSTERS.map(function(c){
    return '<div class="cm-row"><div class="cm-top">'+providerIconHTML(c)+'<div style="flex:1;min-width:0"><b>'+esc(clusterDisplayName(c))+'</b><div class="cm-orig">'+esc(providerOf(c).label)+' · '+authPillHTMLFor(c)+' · '+esc(c.auth.lastChecked)+'</div><div class="cm-orig">'+esc(c.auth.account)+' · '+esc(c.auth.expires)+'</div></div></div><div class="cm-order"><button type="button" class="btn small" data-set-check="'+c.id+'">Vérifier</button><button type="button" class="btn small primary" data-set-connect="'+c.id+'" '+(c.auth.status==='connected'||c.auth.status==='connecting'?'disabled':'')+'>Se connecter</button><button type="button" class="btn small ghost" data-set-copy="'+c.id+'">Copier la commande</button><button type="button" class="btn small ghost" data-set-expire="'+c.id+'">Simuler une expiration (démo)</button></div></div>';
@@ -864,7 +850,7 @@ function renderSettings(){
   '<div class="setting-row"><div class="s-text"><b>Connexion automatique au cluster <span class="default-tag">désactivée par défaut</span></b><p>Si activée : dès qu\'une vérification détecte un cluster non connecté ou une session expirée (à l\'ouverture, au changement de cluster ou via « Vérifier »), l\'app enchaîne automatiquement la séquence du provider détecté — par ex. <span class="mono">gcloud auth login</span> puis <span class="mono">gcloud container clusters get-credentials…</span> pour GCP, <span class="mono">aws eks update-kubeconfig…</span> pour AWS, <span class="mono">az login</span> puis <span class="mono">az aks get-credentials…</span> pour Azure. Si désactivée (défaut), l\'app se contente d\'afficher l\'état et les commandes à lancer manuellement.</p></div><label class="switch big"><input type="checkbox" id="setAutoConnect" '+(settings.autoConnect?'checked':'')+'/> <span id="setAutoConnectLabel">'+(settings.autoConnect?'Activée':'Désactivée')+'</span></label></div>'
  +'<div class="setting-row"><div class="s-text"><b>Vérifier la connexion au changement de cluster</b><p>Détection uniquement (kubeconfig, token, <span class="mono">kubectl cluster-info</span>) — ne lance aucune commande de connexion si l\'option ci-dessus est désactivée.</p></div><label class="switch big"><input type="checkbox" id="setCheckOnSelect" '+(settings.checkOnSelect?'checked':'')+'/> '+(settings.checkOnSelect?'Activée':'Désactivée')+'</label></div>'
  +'<h4 style="margin:16px 0 8px;font-size:14px">État de connexion par cluster</h4>'+perCluster
- +'<h4 style="margin:16px 0 8px;font-size:14px">Commandes de connexion par provider détecté</h4><p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">La bonne séquence est choisie automatiquement selon le provider affiché à côté du nom du cluster (GCP, AWS, Azure, OVHcloud, Scaleway, DigitalOcean, Oracle, local/kind, générique).</p>'+catalogue;
+ +'<h4 style="margin:16px 0 8px;font-size:14px">Commandes de connexion par provider détecté</h4><p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">La bonne séquence est choisie automatiquement selon le provider détecté pour le cluster (GCP, AWS, Azure, OVHcloud, Scaleway, DigitalOcean, Oracle, local/kind, générique).</p>'+catalogue;
  var ac=$('setAutoConnect'); if(ac)ac.addEventListener('change',function(){
    settings.autoConnect=ac.checked;
    toast(ac.checked?'Connexion automatique activée':'Connexion automatique désactivée (comportement par défaut)');
@@ -961,7 +947,7 @@ function render(){
   else if(state.view==='services'){ html+=servicesPanel(); }
   else if(state.view==='nodes'){ html+=nodesPanel(); }
   else if(state.view==='events'){ html+=eventsPanel(true); }
-  html+='<p class="foot-note">Données de démonstration réalistes — aucun cluster réel n\'est connecté dans cette démo web : la détection et la reconnexion sont simulées dans le terminal intégré, les commandes affichées sont celles à lancer dans un vrai terminal. Provider détecté automatiquement (GCP / AWS / Azure / OVH / Scaleway / local) et affiché à côté du nom. Connexion automatique désactivée par défaut (Paramètres). Renommage, ordre, visibilité et réglages sont locaux à l\'app et se réinitialisent au rechargement.</p>';
+  html+='<p class="foot-note">Données de démonstration réalistes — aucun cluster réel n\'est connecté dans cette démo web : la détection et la reconnexion sont simulées dans le terminal intégré, les commandes affichées sont celles à lancer dans un vrai terminal. Provider détecté automatiquement (GCP / AWS / Azure / OVH / Scaleway / local) et affiché en texte. Connexion automatique désactivée par défaut (Paramètres). Renommage, ordre, visibilité et réglages sont locaux à l\'app et se réinitialisent au rechargement.</p>';
   el.innerHTML=html;
   bindAuthBanner(el);
   bindChips(el);
