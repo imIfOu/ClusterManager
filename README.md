@@ -19,7 +19,3 @@ Open `index.html` in a browser, or serve the folder with a static server. No ins
 ## Data
 
 The data is a simulated demo: no real cluster is connected.
-
-## Origin
-
-App built with Muse, from a request for an OpenLens-style Kubernetes cluster manager.
