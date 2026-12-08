@@ -1,6 +1,6 @@
 # ClusterManager
 
-An OpenLens-style Kubernetes cluster manager, as a mobile and desktop web app.
+An Kubernetes cluster manager, as a mobile and desktop web app.
 
 ## What it does
 
