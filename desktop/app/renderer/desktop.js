@@ -20,6 +20,29 @@
   var desktopError = '';
   var kubeconfigLabel = '';
 
+  /* ---------- Pas de clusters de démo en version bureau ---------- */
+  // La version bureau ne montre que les clusters du kubeconfig : les 3
+  // clusters de démonstration (prod, staging, kind local) sont retirés de
+  // la liste dès le chargement. Si aucun contexte n'est utilisable, un
+  // emplacement vide est affiché à la place (voir emptyClusterStub).
+  function removeDemoClusters() {
+    for (var i = CLUSTERS.length - 1; i >= 0; i--) {
+      if (!CLUSTERS[i].real) CLUSTERS.splice(i, 1);
+    }
+  }
+  function emptyClusterStub() {
+    return {
+      id: 'desktop-none', name: 'Aucun cluster', originalName: '', displayName: 'Aucun cluster',
+      provider: 'Kubernetes', providerKey: 'k8s', version: '—', status: 'err',
+      statusLabel: 'Aucun cluster', nodes: 0, cpu: 0, mem: 0, namespaces: [],
+      workloads: [], pods: [], services: [], nodesList: [], events: [],
+      real: true, context: '', hidden: false,
+      auth: { status: 'error', real: 'error', account: 'kubeconfig local', expires: '',
+        reason: 'Aucun contexte dans le kubeconfig', lastChecked: '', flowStep: -1, flowLog: [] }
+    };
+  }
+  removeDemoClusters();
+
   /* ---------- Bannière bureau, en haut de la page ---------- */
   var banner = document.createElement('div');
   banner.id = 'desktopBanner';
@@ -38,11 +61,11 @@
     } else if (desktopStatus === 'error') {
       banner.style.background = 'rgba(232,93,106,.10)';
       banner.textContent = 'Application de bureau macOS · ' + desktopError +
-        ' — mode démo affiché. Corrigez puis relancez l\u2019application.';
+        ' — aucun cluster affiché. Corrigez puis relancez l\u2019application.';
     } else {
       banner.style.background = 'rgba(255,255,255,.03)';
       banner.textContent = 'Application de bureau macOS · kubeconfig : ' + kubeconfigLabel +
-        ' · aucun contexte utilisable — mode démo affiché.';
+        ' · aucun contexte utilisable — aucun cluster affiché.';
     }
   }
 
@@ -265,8 +288,8 @@
   updateModeBadge = function () {
     var b = $('modeBadge'); if (!b) return;
     if (desktopStatus === 'ok') { b.textContent = 'Mode bureau · kubeconfig local'; b.className = 'mode-badge real'; }
-    else if (desktopStatus === 'error') { b.textContent = 'Mode démo · kubectl / kubeconfig indisponible'; b.className = 'mode-badge error'; }
-    else { b.textContent = 'Mode démo'; b.className = 'mode-badge demo'; }
+    else if (desktopStatus === 'error') { b.textContent = 'Aucun cluster · kubectl / kubeconfig indisponible'; b.className = 'mode-badge error'; }
+    else { b.textContent = 'Aucun cluster'; b.className = 'mode-badge demo'; }
   };
 
   var _origOpenGke = openGke;
@@ -303,6 +326,7 @@
       gke.contexts = (r.contexts || []).map(function (c) { return c.name; });
       gke.currentContext = r.currentContext || '';
       var added = importDesktopContexts(r.contexts || []);
+      removeDemoClusters();
       gke.status = 'ok'; desktopStatus = 'ok'; renderGke(); render(); updateModeBadge(); paintBanner();
       toast('Kubeconfig connecté — ' + added + ' contexte(s) ajouté(s)');
       var cur = CLUSTERS.find(function (c) { return c.context === gke.currentContext; });
@@ -322,18 +346,25 @@
       desktopStatus = 'error';
       desktopError = 'kubectl introuvable. ' + (info.kubectlHint || 'Installez-le : brew install kubectl');
       paintBanner(); updateModeBadge();
+      var stubKubectl = emptyClusterStub();
+      CLUSTERS.push(stubKubectl); state.cluster = stubKubectl; render();
       toast('kubectl introuvable — installez-le : brew install kubectl');
       return;
     }
     if (info.kubeconfigError && !(info.contexts && info.contexts.length)) {
       desktopStatus = 'error'; desktopError = info.kubeconfigError;
       paintBanner(); updateModeBadge();
+      var stubKc = emptyClusterStub();
+      CLUSTERS.push(stubKc); state.cluster = stubKc; render();
       toast(info.kubeconfigError);
       return;
     }
     var added = importDesktopContexts(info.contexts || []);
+    removeDemoClusters();
     if (!added && !(info.contexts && info.contexts.length)) {
       desktopStatus = 'demo'; paintBanner(); updateModeBadge();
+      var stub = emptyClusterStub();
+      CLUSTERS.push(stub); state.cluster = stub; render();
       toast('Aucun contexte dans le kubeconfig — ajoutez un cluster GKE : gcloud container clusters get-credentials …');
       return;
     }
@@ -348,5 +379,7 @@
   }).catch(function (e) {
     desktopStatus = 'error'; desktopError = String(e && e.message || e);
     paintBanner(); updateModeBadge();
+    var stubErr = emptyClusterStub();
+    CLUSTERS.push(stubErr); state.cluster = stubErr; render();
   });
 })();

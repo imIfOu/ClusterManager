@@ -43,6 +43,10 @@ button{min-height:40px;cursor:pointer}
 .cluster-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:var(--r);color:var(--text);padding:9px 10px;min-height:48px}
 .cluster-btn:hover{background:rgba(255,255,255,.04)}
 .cluster-btn.active{background:var(--card);border-color:var(--line2)}
+.cluster-row{display:flex;gap:4px;align-items:stretch}
+.cluster-row .cluster-btn{flex:1;min-width:0}
+.cluster-eye{flex:none;align-self:center;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--muted);cursor:pointer;padding:6px 7px;font-size:14px;line-height:1}
+.cluster-eye:hover{background:rgba(255,255,255,.06);color:var(--text)}
 .cluster-btn .dot{width:9px;height:9px;border-radius:50%;flex:none}
 .dot.ok{background:var(--green);box-shadow:0 0 8px rgba(124,188,84,.8)} .dot.warn{background:var(--amber)} .dot.down{background:var(--red)}
 .cluster-btn b{font-size:13.5px;display:block;line-height:1.15}
@@ -825,12 +829,16 @@ function renderChrome(){
   if(state.cluster.hidden && vis.length){ state.cluster=vis[0]; }
   var html=vis.map(function(c){
     var p=providerOf(c);
-    return '<button type="button" class="cluster-btn'+(c.id===state.cluster.id?' active':'')+'" data-cluster="'+c.id+'">'+providerIconHTML(c)+'<span style="min-width:0;flex:1"><b>'+esc(clusterDisplayName(c))+(isRenamed(c)?' <span class="badge-renamed">renommé</span>':'')+'</b><span>'+esc(p.label)+' · '+esc(c.provider)+'</span>'+(isRenamed(c)?'<span style="font-size:10.5px">orig. : '+esc(c.name)+'</span>':'')+'<span>'+authPillHTMLFor(c)+'</span></span><span class="dot '+c.status+'" title="'+esc(c.statusLabel)+'"></span><span class="ver">'+esc(c.version)+'</span></button>'
+    return '<div class="cluster-row"><button type="button" class="cluster-btn'+(c.id===state.cluster.id?' active':'')+'" data-cluster="'+c.id+'">'+providerIconHTML(c)+'<span style="min-width:0;flex:1"><b>'+esc(clusterDisplayName(c))+(isRenamed(c)?' <span class="badge-renamed">renommé</span>':'')+'</b><span>'+esc(p.label)+' · '+esc(c.provider)+'</span>'+(isRenamed(c)?'<span style="font-size:10.5px">orig. : '+esc(c.name)+'</span>':'')+'<span>'+authPillHTMLFor(c)+'</span></span><span class="dot '+c.status+'" title="'+esc(c.statusLabel)+'"></span><span class="ver">'+esc(c.version)+'</span></button><button type="button" class="cluster-eye" data-hide-cluster="'+c.id+'" title="Masquer ce cluster" aria-label="Masquer '+esc(clusterDisplayName(c))+'">&#128065;</button></div>'
   }).join('');
   if(!vis.length) html='<div class="empty" style="padding:16px 8px">Tous les clusters sont masqués.<br><button type="button" class="btn small" id="unhideAllSide" style="margin-top:8px">Tout afficher</button></div>';
+  var hiddenCount=CLUSTERS.filter(function(c){return c.hidden}).length;
+  if(hiddenCount) html+="<button type='button' class='btn small ghost' id='showHiddenSide' style='width:100%;justify-content:center;margin-top:6px'>&#128065; "+hiddenCount+" masqué(s) — tout afficher</button>";
   $('clusterList').innerHTML=html; $('mobileClusters').innerHTML=(vis.map(function(c){ var p=providerOf(c); return '<button type="button" class="cluster-btn'+(c.id===state.cluster.id?' active':'')+'" data-cluster="'+c.id+'">'+providerIconHTML(c)+'<span><b>'+esc(clusterDisplayName(c))+'</b><span>'+esc(p.short)+' · '+esc(c.provider)+'</span></span><span class="ver">'+esc(c.version)+'</span></button>'}).join('')||'<span style="font-size:12px;color:var(--muted);padding:6px">Aucun cluster visible</span>')+'<button type="button" class="btn small ghost" data-manage-clusters style="flex:none">⚙ Gérer</button>';
   document.querySelectorAll('[data-cluster]').forEach(function(b){b.addEventListener('click',function(){selectCluster(b.getAttribute('data-cluster'))})});
   document.querySelectorAll('[data-manage-clusters]').forEach(function(b){b.addEventListener('click',openClusterManager)});
+  document.querySelectorAll('[data-hide-cluster]').forEach(function(b){b.addEventListener('click',function(ev){ev.stopPropagation();setClusterHidden(b.getAttribute('data-hide-cluster'),true)})});
+  var sh=$('showHiddenSide'); if(sh)sh.addEventListener('click',function(){CLUSTERS.forEach(function(c){c.hidden=false});render();toast('Tous les clusters sont à nouveau visibles')});
   var uh=$('unhideAllSide'); if(uh)uh.addEventListener('click',function(){CLUSTERS.forEach(function(c){c.hidden=false});render();toast('Tous les clusters sont à nouveau visibles')});
   var mb=$('manageClustersBtn'); if(mb){ mb.onclick=openClusterManager; }
   var counts={workloads:state.cluster.workloads.length,pods:state.cluster.pods.length,services:state.cluster.services.length,nodes:state.cluster.nodesList.length,events:state.cluster.events.length};
@@ -846,6 +854,7 @@ function renderChrome(){
   $('viewTitle').textContent=titles[state.view];
 }
 function selectCluster(id){ CLUSTERS.forEach(function(c){if(c.id===id)state.cluster=c}); state.ns='all'; closeDrawer(); render(); toast('Cluster « '+clusterDisplayName(state.cluster)+' » sélectionné'); if(settings.checkOnSelect && state.cluster.auth.status!=='connecting'){ setTimeout(function(){ checkAuth(state.cluster); },250); } }
+function setClusterHidden(id,hidden){ var c=CLUSTERS.find(function(x){return x.id===id}); if(!c)return; if(hidden && visibleClusters().length<=1 && !c.hidden){ toast('Gardez au moins un cluster visible'); return; } c.hidden=hidden; if(c.hidden && state.cluster.id===id){ var v=visibleClusters()[0]; if(v)state.cluster=v; } render(); var sc=$('clusterModalScrim'); if(sc && sc.classList.contains('open')) renderClusterManager(); toast(hidden?'Cluster « '+clusterDisplayName(c)+' » masqué':'Cluster « '+clusterDisplayName(c)+' » affiché'); }
 /* ---- Cluster manager : rename (app only), hide/show, reorder ---- */
 function openClusterManager(){ renderClusterManager(); $('clusterModalScrim').classList.add('open'); }
 function closeClusterManager(){ $('clusterModalScrim').classList.remove('open'); }
