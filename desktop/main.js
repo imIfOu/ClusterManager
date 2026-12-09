@@ -31,6 +31,9 @@ function augmentedEnv() {
   // Une app macOS lancée depuis le Finder n'a pas le PATH du shell :
   // on ajoute les emplacements usuels de kubectl / gcloud (Homebrew...).
   const extra = ['/opt/homebrew/bin', '/usr/local/bin', '/opt/local/bin',
+    '/opt/homebrew/share/google-cloud-sdk/bin',
+    '/opt/homebrew/Caskroom/google-cloud-sdk/latest/google-cloud-sdk/bin',
+    path.join(os.homedir(), 'google-cloud-sdk', 'bin'),
     path.join(os.homedir(), '.local', 'bin')];
   const current = process.env.PATH || '';
   const parts = current.split(':').filter(Boolean);

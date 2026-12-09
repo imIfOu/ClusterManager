@@ -80,6 +80,7 @@
     toast('Lecture des ressources réelles de « ' + clusterDisplayName(cluster) + ' » via kubectl…');
     desktop.getResources(cluster.context).then(function (res) {
       if (!res || !res.ok) {
+        if (typeof console !== 'undefined' && console.error) console.error('[ClusterManager] getResources a échoué pour « ' + cluster.context + ' » :', (res && res.error) || 'erreur inconnue');
         toast('Échec de lecture via kubectl : ' + ((res && res.error) || 'erreur inconnue'));
         return;
       }
@@ -155,12 +156,30 @@
       }
       cluster.namespaces = nss;
       cluster.auth.lastChecked = 'via kubeconfig local à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      if (res.partialErrors && res.partialErrors.length >= 8) {
+        state.ns = 'all'; render();
+        toast('Échec de lecture via kubectl : ' + res.partialErrors.join(' ; '));
+        return;
+      }
       if (res.partialErrors && res.partialErrors.length) toast('Ressources partielles : ' + res.partialErrors.join(' ; '));
       state.ns = 'all'; render();
       toast('Ressources réelles chargées : ' + cluster.pods.length + ' pods, ' + cluster.workloads.length + ' workloads, ' + cluster.nodesList.length + ' nœuds');
     }).catch(function (e) {
+      if (typeof console !== 'undefined' && console.error) console.error('[ClusterManager] getResources a échoué pour « ' + cluster.context + ' » :', e);
       toast('Échec de lecture via kubectl : ' + String(e && e.message || e));
     });
+  };
+
+  /* ---------- Chargement des ressources au changement de cluster ---------- */
+  // Sans cela, cliquer sur un autre cluster réel dans la barre latérale ne
+  // faisait que changer l'affichage : ses listes (pods, workloads, …)
+  // restaient vides, car seul le contexte courant est chargé au démarrage.
+  var _origSelectCluster = selectCluster;
+  selectCluster = function (id) {
+    _origSelectCluster(id);
+    if (state.cluster && state.cluster.real && state.cluster.context) {
+      fetchRealResources(state.cluster);
+    }
   };
 
   /* ---------- Scale réel via kubectl ---------- */
