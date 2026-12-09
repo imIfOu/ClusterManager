@@ -39,7 +39,10 @@ button{min-height:40px;cursor:pointer}
 .brand b{font-size:15px;letter-spacing:.02em;display:block;line-height:1.1}
 .brand span{font-size:11px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em}
 .side-label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding:0 8px;margin-bottom:6px}
-.cluster-list{display:flex;flex-direction:column;gap:6px}
+.cluster-list{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;scrollbar-width:thin}
+.side-clusters{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+.cluster-btn b,.cluster-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cluster-btn>span{overflow:hidden}
 .cluster-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:var(--r);color:var(--text);padding:9px 10px;min-height:48px}
 .cluster-btn:hover{background:rgba(255,255,255,.04)}
 .cluster-btn.active{background:var(--card);border-color:var(--line2)}
@@ -352,7 +355,7 @@ pre.code .k{color:var(--violet)} pre.code .s{color:var(--stamp)} pre.code .n{col
 <div class="shell">
   <aside class="sidebar">
     <div class="brand"><div class="mark">⎈</div><div><b>KubeDeck</b><span>Cluster Manager</span></div></div>
-    <div>
+    <div class="side-clusters">
       <div class="side-label">Clusters · kubeconfig</div>
       <div class="cluster-list" id="clusterList"></div>
       <div class="manage-bar"><button type="button" class="btn small ghost" id="manageClustersBtn">⚙ Gérer les clusters — ordre, nom, visibilité</button></div>
@@ -829,7 +832,8 @@ function renderChrome(){
   if(state.cluster.hidden && vis.length){ state.cluster=vis[0]; }
   var html=vis.map(function(c){
     var p=providerOf(c);
-    return '<div class="cluster-row"><button type="button" class="cluster-btn'+(c.id===state.cluster.id?' active':'')+'" data-cluster="'+c.id+'">'+providerIconHTML(c)+'<span style="min-width:0;flex:1"><b>'+esc(clusterDisplayName(c))+(isRenamed(c)?' <span class="badge-renamed">renommé</span>':'')+'</b><span>'+esc(p.label)+' · '+esc(c.provider)+'</span>'+(isRenamed(c)?'<span style="font-size:10.5px">orig. : '+esc(c.name)+'</span>':'')+'<span>'+authPillHTMLFor(c)+'</span></span><span class="dot '+c.status+'" title="'+esc(c.statusLabel)+'"></span><span class="ver">'+esc(c.version)+'</span></button><button type="button" class="cluster-eye" data-hide-cluster="'+c.id+'" title="Masquer ce cluster" aria-label="Masquer '+esc(clusterDisplayName(c))+'">&#128065;</button></div>'
+    var provLine=(p.label && c.provider && p.label.indexOf(c.provider)===0)?p.label:(p.label+' · '+c.provider);
+    return '<div class="cluster-row"><button type="button" class="cluster-btn'+(c.id===state.cluster.id?' active':'')+'" data-cluster="'+c.id+'">'+providerIconHTML(c)+'<span style="min-width:0;flex:1"><b>'+esc(clusterDisplayName(c))+(isRenamed(c)?' <span class="badge-renamed">renommé</span>':'')+'</b><span>'+esc(provLine)+'</span>'+(isRenamed(c)?'<span style="font-size:10.5px">orig. : '+esc(c.name)+'</span>':'')+'<span>'+authPillHTMLFor(c)+'</span></span><span class="dot '+c.status+'" title="'+esc(c.statusLabel)+'"></span><span class="ver">'+esc(c.version)+'</span></button><button type="button" class="cluster-eye" data-hide-cluster="'+c.id+'" title="Masquer ce cluster" aria-label="Masquer '+esc(clusterDisplayName(c))+'">&#128065;</button></div>'
   }).join('');
   if(!vis.length) html='<div class="empty" style="padding:16px 8px">Tous les clusters sont masqués.<br><button type="button" class="btn small" id="unhideAllSide" style="margin-top:8px">Tout afficher</button></div>';
   var hiddenCount=CLUSTERS.filter(function(c){return c.hidden}).length;
